@@ -137,7 +137,8 @@ const setModal=document.getElementById('setModal'),bagModal=document.getElementB
 const TW=64,TH=32,U=10,WALL_H=38;
 let W,H,ZM=.68;
 const dk=document.createElement('canvas'),dg=dk.getContext('2d');
-const mmBuf=document.createElement('canvas');mmBuf.width=220;mmBuf.height=220;const mmBg=mmBuf.getContext('2d');
+const mmBuf=document.createElement('canvas');mmBuf.width=144;mmBuf.height=144;const mmBg=mmBuf.getContext('2d');
+const worldMapCache=document.createElement('canvas');worldMapCache.width=352;worldMapCache.height=352;const wmcBg=worldMapCache.getContext('2d');
 const wmBuf=document.createElement('canvas');const wmBg=wmBuf.getContext('2d');
 function rs(){const d=Math.min(devicePixelRatio||1,2);W=cv.width=innerWidth*d;H=cv.height=innerHeight*d;g.setTransform(d,0,0,d,0,0);W/=d;H/=d;dk.width=Math.ceil(W/2);dk.height=Math.ceil(H/2);
   if(mapModal.style.display=='flex')sizeWorldMap()}
@@ -237,8 +238,9 @@ function isColdNow(){return getDateInfo().cold}
 
 // ---------- FIXED 3520x3520 CONTINENT · 450 CITIES · 24 NATIONS · PROVINCE BORDERS ----------
 let SEED=+(new URLSearchParams(location.search).get('seed'))||Math.floor(Math.random()*1e6);
-const REG=110,GRID=32,WORLD=REG*GRID; // 3520 x 3520 fixed bounded map!
+const REG=110,GRID=32,WORLD=REG*GRID;
 let TC=new Map(),NBC={},RDC={},MOD={},APTS={},BBOX={},TL=[],EXPLORED={},CITIES=[],NATIONS=[];
+let worldCacheCold=null;
 
 const hash=(x,y)=>{let h=(x*374761393+y*668265263+SEED*1442695041)|0;h=(h^(h>>>13))*1274126177|0;return((h^(h>>>16))>>>0)/4294967296};
 const vn=(x,y)=>{const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);
@@ -276,8 +278,7 @@ function makeBuilding(hid,hx,hy,w,d,south){
 }
 
 function buildWorldCities(){
-  CITIES=[];NATIONS=[];NBC={};RDC={};
-  // Deterministic PRNG for picking exact 450 city cells across 30x30 inner continent
+  CITIES=[];NATIONS=[];NBC={};RDC={};worldCacheCold=null;
   let s=(SEED^0x9e3779b9)>>>0;
   const rnd=()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
   const cells=[];
@@ -285,7 +286,6 @@ function buildWorldCities(){
   for(let i=cells.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[cells[i],cells[j]]=[cells[j],cells[i]]}
   const picked=cells.slice(0,450);
 
-  // Unique 450 city names
   const usedNames=new Set();
   for(let id=0;id<picked.length;id++){
     const[rx,ry]=picked[id],k=rx+','+ry;
@@ -325,17 +325,14 @@ function buildWorldCities(){
     CITIES.push(city);NBC[k]=city;
   }
 
-  // Place 24 Nation Capitals spread across a 6x4 macro grid over the continent
   const caps=[];
   for(let ny=0;ny<4;ny++)for(let nx=0;nx<6;nx++){
     const tx=(nx+.5)*(WORLD/6),ty=(ny+.5)*(WORLD/4);
     let best=null,bd=1e12;
     for(const c of CITIES){const d=(c.cx-tx)**2+(c.cy-ty)**2;if(d<bd&&!c.isCap){bd=d;best=c}}
-    const idx=ny*6+nx;
-    best.isCap=true;best.nat=idx;caps.push(best);
+    const idx=ny*6+nx;best.isCap=true;best.nat=idx;caps.push(best);
     NATIONS.push({id:idx,name:NAT_NAMES[idx],col:NAT_COLS[idx],cap:best,count:0});
   }
-  // Assign every city to its nearest Nation Capital (with gentle noise for organic borders)
   for(const c of CITIES){
     if(!c.isCap){
       let bi=0,bd=1e12;
@@ -348,7 +345,6 @@ function buildWorldCities(){
     NATIONS[c.nat].count++;
   }
 
-  // Connect every city to its nearest Eastward and Southward neighbors (plus fallback nearest)
   const addSeg=(x1,y1,x2,y2)=>{
     const mx0=Math.floor((Math.min(x1,x2)-3)/REG),mx1=Math.floor((Math.max(x1,x2)+4)/REG);
     const my0=Math.floor((Math.min(y1,y2)-3)/REG),my1=Math.floor((Math.max(y1,y2)+4)/REG);
@@ -376,17 +372,22 @@ function buildWorldCities(){
 
 const getNb=(rx,ry)=>NBC[rx+','+ry]||null;
 
-// Fast Territory / Province lookup: finds which City (and Nation) owns any tile (x,y)!
+// Fast Territory / Province lookup: checks 3x3 first, expands to 5x5 only if empty
 function nearestCity(x,y){
   const rx=Math.floor(x/REG),ry=Math.floor(y/REG);
   let best=null,bd=1e12;
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+    const c=NBC[(rx+dx)+','+(ry+dy)];if(!c)continue;
+    const d=(x-c.cx)*(x-c.cx)+(y-c.cy)*(y-c.cy);
+    if(d<bd){bd=d;best=c}
+  }
+  if(best)return best;
   for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
     const c=NBC[(rx+dx)+','+(ry+dy)];if(!c)continue;
     const d=(x-c.cx)*(x-c.cx)+(y-c.cy)*(y-c.cy);
     if(d<bd){bd=d;best=c}
   }
   if(best)return best;
-  // Rare edge fallback
   for(const c of CITIES){const d=(x-c.cx)*(x-c.cx)+(y-c.cy)*(y-c.cy);if(d<bd){bd=d;best=c}}
   return best;
 }
@@ -441,14 +442,14 @@ function getFloorPlan(b){
   return APTS[b.hid]=g;
 }
 
-const SOLID={'#':1,B:1,T:1,C:1,W:1,K:1,R:1,L:1,G:1};
+const SOLID={'#':1,B:1,T:1,C:1,W:1,K:1,R:1};
 function T(x,y){
   if(x<0||x>=WORLD||y<0||y>=WORLD)return{t:'w',H:0,o:'',deep:true,top:'#1b4c76',side:'#1b4c76',x,y,rh:0};
   const key=(x+4096)*8192+y+4096;let c=TC.get(key);if(c)return c;
-  if(TC.size>26000)TC.clear();
+  if(TC.size>34000){let cnt=0;for(const k of TC.keys()){TC.delete(k);if(++cnt>=6000)break}}
 
   const cd=coastDist(x,y),e=elev(x,y),lk=lakeMask(x,y),n=vn(x*.7,y*.7);
-  let t='g',H=2,o='',inCity=false,path=false,rd='',litr=0,hid='',wcol='',rcol='',rz=0,win=false,lit=false,dhp=5,rmKey='',deep=false;
+  let t='g',H=2,o='',inCity=false,path=false,rd='',litr=0,hid='',wcol='',rcol='',rz=0,win=false,lit=false,rmKey='',deep=false;
 
   if(cd<54){t='w';H=0;deep=true}
   else if(cd<74){t='w';H=0}
@@ -529,21 +530,37 @@ function T(x,y){
   let cl=null;
   if(t=='g'&&!inCity){cl=[];const cnt=Math.floor(1+vn(x*.4+3,y*.4+7)*2.6);
     for(let i=0;i<cnt;i++)cl.push({wx:x+hash(x*5+i,y+31),wy:y+hash(x+17,y*5+i),v:Math.floor(hash(x+i,y*3)*10),s:.8+hash(x*2,y*2+i)*.5,ph:hash(i,x*y)*6.28})}
-  const res=Object.assign({t,H,o,top,side,cl,x,y,rh,rhp:2,tc:false,rd,litr,hid,wcol,rcol,rz,win,lit,dhp,rmKey,deep,open:false},MOD[key]);
+  const res=Object.assign({t,H,o,top,side,cl,x,y,rh,rhp:2,tc:false,rd,litr,hid,wcol,rcol,rz,win,lit,rmKey,deep,open:false},MOD[key]);
   TC.set(key,res);return res;
 }
 
+const isWL=(nx,ny)=>{const n=T(nx,ny);return n.o=='#'||n.o=='W'||n.o=='D'};
 const tileAt=(x,y)=>T(Math.floor(x),Math.floor(y));
-const ok=(x,y,H0,isP,inVeh)=>{
+
+// Smooth, accurate collision matching slim walls + circular trunks/poles (never gets stuck!)
+function ptOk(x,y,isP,inVeh){
   if(x<26||x>WORLD-27||y<26||y>WORLD-27)return false;
   const c=tileAt(x,y);
-  if(c.deep)return false; // Outer deep ocean border blocks walking off map!
+  if(c.deep)return false;
   if(inVeh&&c.t=='w')return false;
   if(!isP&&c.t=='w')return false;
-  if(c.o=='Y')return Math.hypot(x-(c.x+.5),y-(c.y+.5))>=.24;
+  if(c.o=='Y')return Math.hypot(x-(c.x+.5),y-(c.y+.5))>=.22;
+  if(c.o=='L')return Math.hypot(x-(c.x+.5),y-(c.y+.5))>=.14;
+  if(c.o=='G')return Math.hypot(x-(c.x+.5),y-(c.y+.5))>=.24;
   if(c.o=='D')return !inVeh&&(isP||c.open);
-  return !SOLID[c.o]&&Math.abs(c.H-H0)<=1;
-};
+  if(c.o=='#'||c.o=='W'){
+    const lx=x-c.x,ly=y-c.y,eX=isWL(c.x-1,c.y)||isWL(c.x+1,c.y),eY=isWL(c.x,c.y-1)||isWL(c.x,c.y+1);
+    if(eX&&ly>=.32&&ly<=.68)return false;
+    if(eY&&lx>=.32&&lx<=.68)return false;
+    if(!eX&&!eY&&lx>=.32&&lx<=.68&&ly>=.32&&ly<=.68)return false;
+    return true;
+  }
+  return !SOLID[c.o];
+}
+function ok(x,y,isP,inVeh){
+  const r=inVeh?.35:.16;
+  return ptOk(x,y,isP,inVeh)&&ptOk(x-r,y-r,isP,inVeh)&&ptOk(x+r,y-r,isP,inVeh)&&ptOk(x-r,y+r,isP,inVeh)&&ptOk(x+r,y+r,isP,inVeh);
+}
 
 // ---------- grass clumps ----------
 const CS=[];
@@ -557,7 +574,7 @@ for(let k=0;k<10;k++){const s=document.createElement('canvas');s.width=64;s.heig
     q.fillStyle=gr;q.beginPath();q.moveTo(bx-w,by);q.quadraticCurveTo(cx-w*.6,cy,tx,ty);q.quadraticCurveTo(cx+w*.6,cy,bx+w,by);q.fill()}
   CS.push(s)}
 
-// ---------- baked ground chunks ----------
+// ---------- baked ground chunks (280 limit prevents zoomed-out thrashing!) ----------
 const CH=new Map(),CHS=8;
 function chunk(cx,cy){const cold=isColdNow(),k=cx+','+cy+(cold?'_w':'');let ch=CH.get(k);if(ch){CH.delete(k);CH.set(k,ch);return ch}
   const s=document.createElement('canvas');s.width=512;s.height=280;const q=s.getContext('2d');
@@ -580,7 +597,7 @@ function chunk(cx,cy){const cold=isColdNow(),k=cx+','+cy+(cold?'_w':'');let ch=C
     if(c.litr&&!cold){const ox0=(hash(c.x,c.y+1)-.5)*14,oy0=(hash(c.x+2,c.y)-.5)*7;
       q.fillStyle=c.litr==1?'#d8d2c5':c.litr==2?'#8c6c4a':'#5e7684';q.fillRect(X+ox0-3,Y+15-h+oy0,5,3);
       q.fillStyle='#a8a298';q.fillRect(X+ox0+4,Y+17-h-oy0*.5,3,2)}}
-  CH.set(k,s);if(CH.size>130)CH.delete(CH.keys().next().value);return s}
+  CH.set(k,s);if(CH.size>280)CH.delete(CH.keys().next().value);return s}
 
 // ---------- 12 multi-colored varied forest tree sprites ----------
 const TREE_PALETTES=[
@@ -740,7 +757,24 @@ document.querySelectorAll('#bagTabs button').forEach(b=>b.onclick=()=>{
   if(isC)renderCraft();else renderBag();
 });
 
-// ---------- Full-Screen Fixed Continent World Map with Nation Territories & Borders ----------
+// ---------- Fast Cached Continent Map + High-Res Zoom ----------
+function bakeWorldMapCache(){
+  const cold=isColdNow();
+  wmcBg.fillStyle='#133552';wmcBg.fillRect(0,0,352,352);
+  for(let py=0;py<352;py++)for(let px=0;px<352;px++){
+    const wx=px*10,wy=py*10;
+    wmcBg.fillStyle=mapColor(wx,wy,cold);
+    wmcBg.fillRect(px,py,1,1);
+    if(coastDist(wx,wy)>=74){
+      const c0=nearestCity(wx,wy),cR=nearestCity(wx+10,wy),cD=nearestCity(wx,wy+10);
+      wmcBg.globalAlpha=.28;wmcBg.fillStyle=NATIONS[c0.nat].col;wmcBg.fillRect(px,py,1,1);wmcBg.globalAlpha=1;
+      if((cR&&c0.nat!==cR.nat)||(cD&&c0.nat!==cD.nat)){wmcBg.fillStyle='#111';wmcBg.fillRect(px,py,1,1)}
+      else if((cR&&c0.id!==cR.id)||(cD&&c0.id!==cD.id)){wmcBg.fillStyle='rgba(0,0,0,0.3)';wmcBg.fillRect(px,py,1,1)}
+    }
+  }
+  worldCacheCold=cold;
+}
+
 function sizeWorldMap(){const r=wm.getBoundingClientRect();if(r.width>10&&r.height>10){wm.width=Math.round(r.width);wm.height=Math.round(r.height);wmBufState=null;drawWorldMap(true)}}
 function openWorldMap(){resetInputs();paused=true;wmCX=P.x;wmCY=P.y;mapModal.style.display='flex';requestAnimationFrame(()=>sizeWorldMap())}
 
@@ -749,20 +783,18 @@ function renderWorldMapBuffer(){
   wmBuf.width=W0;wmBuf.height=H0;
   wmBg.fillStyle='#133552';wmBg.fillRect(0,0,W0,H0);
   const halfX=Math.ceil(W0/(2*sc)),halfY=Math.ceil(H0/(2*sc));
-  const step=sc<0.22?16:sc<0.45?8:sc<0.9?4:sc<1.7?2:1;
-  const x0=Math.floor(wmCX-halfX),x1=Math.ceil(wmCX+halfX),y0=Math.floor(wmCY-halfY),y1=Math.ceil(wmCY+halfY);
+  const step=sc<1.2?3:sc<2.0?2:1;
+  // Snap x0/y0 to step multiples so zoomed tiles never shimmer!
+  const x0=Math.floor((wmCX-halfX)/step)*step,x1=Math.ceil(wmCX+halfX);
+  const y0=Math.floor((wmCY-halfY)/step)*step,y1=Math.ceil(wmCY+halfY);
 
   for(let y=y0;y<=y1;y+=step)for(let x=x0;x<=x1;x+=step){
-    const sxp=(x-wmCX)*sc+W0/2,syp=(y-wmCY)*sc+H0/2,pw=sc*step+.9;
-    if(x<0||x>=WORLD||y<0||y>=WORLD){continue}
-    const cd=coastDist(x,y);
-    wmBg.fillStyle=mapColor(x,y,cold);
-    wmBg.fillRect(sxp,syp,pw,pw);
-    if(cd>=74){
+    if(x<0||x>=WORLD||y<0||y>=WORLD)continue;
+    const sxp=(x-wmCX)*sc+W0/2,syp=(y-wmCY)*sc+H0/2,pw=sc*step+.8;
+    wmBg.fillStyle=mapColor(x,y,cold);wmBg.fillRect(sxp,syp,pw,pw);
+    if(coastDist(x,y)>=74){
       const c0=nearestCity(x,y),cR=nearestCity(x+step,y),cD=nearestCity(x,y+step);
-      // Nation territory color wash
       wmBg.globalAlpha=.26;wmBg.fillStyle=NATIONS[c0.nat].col;wmBg.fillRect(sxp,syp,pw,pw);wmBg.globalAlpha=1;
-      // Nation border (bold dark/white) or Province border (subtle line)
       if(cR&&c0.nat!==cR.nat){wmBg.fillStyle='#111';wmBg.fillRect(sxp+pw-1.5,syp,2.2,pw)}
       else if(cR&&c0.id!==cR.id){wmBg.fillStyle='rgba(0,0,0,0.32)';wmBg.fillRect(sxp+pw-1,syp,1,pw)}
       if(cD&&c0.nat!==cD.nat){wmBg.fillStyle='#111';wmBg.fillRect(sxp,syp+pw-1.5,pw,2.2)}
@@ -775,15 +807,22 @@ function renderWorldMapBuffer(){
 function drawWorldMap(rebake=false){
   const W0=wm.width,H0=wm.height,sc=wmZoom,cold=isColdNow();
   if(W0<10||H0<10)return;
-  if(rebake||!wmBufState||wmBufState.zoom!==sc||wmBufState.cold!==cold||Math.hypot((wmCX-wmBufState.cx)*sc,(wmCY-wmBufState.cy)*sc)>W0*.35){
-    renderWorldMapBuffer();
-  }
   wmg.fillStyle='#133552';wmg.fillRect(0,0,W0,H0);
-  const oxm=(wmBufState.cx-wmCX)*sc,oym=(wmBufState.cy-wmCY)*sc;
-  wmg.drawImage(wmBuf,oxm,oym);
+  if(sc<.75){
+    // Instant 60 FPS hardware-scaled Continent Overview!
+    if(worldCacheCold!==cold)bakeWorldMapCache();
+    const dx=(0-wmCX)*sc+W0/2,dy=(0-wmCY)*sc+H0/2,dw=WORLD*sc;
+    wmg.imageSmoothingEnabled=sc<.25;
+    wmg.drawImage(worldMapCache,dx,dy,dw,dw);
+    wmg.imageSmoothingEnabled=true;
+  }else{
+    if(rebake||!wmBufState||wmBufState.zoom!==sc||wmBufState.cold!==cold||Math.hypot((wmCX-wmBufState.cx)*sc,(wmCY-wmBufState.cy)*sc)>W0*.35){
+      renderWorldMapBuffer();
+    }
+    wmg.drawImage(wmBuf,(wmBufState.cx-wmCX)*sc,(wmBufState.cy-wmCY)*sc);
+  }
 
   wmg.textAlign='center';
-  // Draw City dots & Names when zoomed in, or Capital + Nation banners when zoomed out!
   if(sc>=0.32){
     wmg.font='bold 10px system-ui';
     for(const c of CITIES){
@@ -875,7 +914,7 @@ drvBtn.addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();toggle
 swpBtn.addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();if(countItem(P.inv,'gun')>0){P.wpn=P.wpn=='axe'?'gun':'axe';syncUI()}});
 document.getElementById('rt').addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();reset()});
 document.getElementById('nw').addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();reset(true)});
-const zoom=k=>ZM=Math.max(.45,Math.min(1.35,ZM*k));
+const zoom=k=>ZM=Math.max(.48,Math.min(1.35,ZM*k));
 document.getElementById('zi').addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();zoom(1.15)});
 document.getElementById('zo').addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();zoom(1/1.15)});
 document.getElementById('fl').addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();FL=!FL});
@@ -894,7 +933,8 @@ const up=e=>{if(joy&&joy.id==e.pointerId){joy=null;jv={x:0,y:0}}};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 
 // ---------- particles, drops, floating text ----------
-function burst(x,y,z,col,n=7,sp=2.4){for(let i=0;i<n;i++){const a=Math.random()*6.28,v=(.4+Math.random()*.8)*sp;
+function burst(x,y,z,col,n=7,sp=2.4){if(PARTS.length>120)PARTS.splice(0,n);
+  for(let i=0;i<n;i++){const a=Math.random()*6.28,v=(.4+Math.random()*.8)*sp;
   PARTS.push({x,y,z:z+12,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vz:16+Math.random()*28,col,t:.32+Math.random()*.22,sz:2+Math.random()*2.5})}}
 function addFloat(x,y,txt,col='#fff'){FLOATS.push({x,y,z:tileAt(x,y).H*U+36,txt,col,t:.85})}
 function dropLoot(x,y,type,val){DROPS.push({x:x+(Math.random()-.5)*.45,y:y+(Math.random()-.5)*.45,type,val,life:55})}
@@ -902,15 +942,29 @@ function dropLoot(x,y,type,val){DROPS.push({x:x+(Math.random()-.5)*.45,y:y+(Math
 // ---------- vehicle, building & removal ----------
 function toggleDrive(){if(over||paused)return;
   if(P.veh){const v=P.veh;P.veh=null;v.spd=0;P.x=v.x-Math.sin(v.ang)*1.2;P.y=v.y+Math.cos(v.ang)*1.2;
-    if(!ok(P.x,P.y,2,true,false)){P.x=v.x;P.y=v.y}sfx.door()}
+    if(!ok(P.x,P.y,true,false)){P.x=v.x;P.y=v.y}sfx.door()}
   else{const v=nearVehicle();if(v){P.veh=v;sfx.door()}}}
 
 function facing(){let tx=Math.floor(P.x+P.fx*1.1),ty=Math.floor(P.y+P.fy*1.1);
   if(tx==Math.floor(P.x)&&ty==Math.floor(P.y)){tx=Math.floor(P.x+P.fx*1.7);ty=Math.floor(P.y+P.fy*1.7)}return tileAt(tx,ty)}
+
+function patchMinimapTile(wx,wy){
+  const sz=MM_SCALES[mmZoom],px=72+(wx-mmAX)*sz,py=72+(wy-mmAY)*sz;
+  if(px>=0&&px<144&&py>=0&&py<144){
+    mmBg.fillStyle=mapColor(wx,wy,isColdNow());
+    mmBg.fillRect(px,py,sz+.8,sz+.8);
+  }
+  if(worldCacheCold!==null){
+    const wpx=Math.floor(wx/10),wpy=Math.floor(wy/10);
+    wmcBg.fillStyle=mapColor(wx,wy,worldCacheCold);wmcBg.fillRect(wpx,wpy,1,1);
+  }
+}
+
 function setMod(c,m){
   Object.assign(c,m);
   const k=(c.x+4096)*8192+c.y+4096;MOD[k]=Object.assign(MOD[k]||{},m);
-  CH.delete(Math.floor(c.x/CHS)+','+Math.floor(c.y/CHS));CH.delete(Math.floor(c.x/CHS)+','+Math.floor(c.y/CHS)+'_w');mmDirty=true;
+  CH.delete(Math.floor(c.x/CHS)+','+Math.floor(c.y/CHS));CH.delete(Math.floor(c.x/CHS)+','+Math.floor(c.y/CHS)+'_w');
+  patchMinimapTile(c.x,c.y); // Instant 1-tile patch instead of freezing rebake!
 }
 
 function removePlayerBuild(c){
@@ -930,7 +984,7 @@ function removePlayerBuild(c){
   return false;
 }
 
-function free(c){return !c.o&&!c.tc&&!c.deep&&Math.abs(c.H-tileAt(P.x,P.y).H)<=1&&!(Math.floor(P.x)==c.x&&Math.floor(P.y)==c.y)&&!Z.some(z=>Math.floor(z.x)==c.x&&Math.floor(z.y)==c.y)}
+function free(c){return !c.o&&!c.tc&&!c.deep&&!(Math.floor(P.x)==c.x&&Math.floor(P.y)==c.y)&&!Z.some(z=>Math.floor(z.x)==c.x&&Math.floor(z.y)==c.y)}
 function houseOrigin(){const px=Math.floor(P.x+P.fx*4.3),py=Math.floor(P.y+P.fy*4.3);return{hx:px-3,hy:py-3}}
 function canPlaceHouse(hx,hy){
   for(let dy=0;dy<7;dy++)for(let dx=0;dx<7;dx++){
@@ -972,8 +1026,8 @@ function useHeal(){if(over)return;if(!takeItem(P.inv,'band',1)){addFloat(P.x,P.y
 
 const hidden=(c,x,y)=>{if(c.o!='R'||Math.abs(x-P.x)+Math.abs(y-P.y)<9)return false;const a=T(x+1,y),b=T(x,y+1),d=T(x+1,y+1);return a.o=='R'&&b.o=='R'&&d.o=='R'&&a.rh>=c.rh&&b.rh>=c.rh&&d.rh>=c.rh};
 function move(e,vx,vy,dt,sp,isP){const l=Math.hypot(vx,vy);if(!l)return;vx/=l;vy/=l;
-  const H0=tileAt(e.x,e.y).H,nx=e.x+vx*sp*dt,ny=e.y+vy*sp*dt,r=.25;
-  if(ok(nx+Math.sign(vx)*r,e.y,H0,isP,false))e.x=nx;if(ok(e.x,ny+Math.sign(vy)*r,H0,isP,false))e.y=ny}
+  const nx=e.x+vx*sp*dt,ny=e.y+vy*sp*dt;
+  if(ok(nx,e.y,isP,false))e.x=nx;if(ok(e.x,ny,isP,false))e.y=ny}
 
 function swing(){if(over||paused||P.cd>0||P.veh)return;
   if(P.wpn=='gun'){
@@ -988,8 +1042,8 @@ function swing(){if(over||paused||P.cd>0||P.veh)return;
   for(const z of Z){const dx=z.x-P.x,dy=z.y-P.y,d=Math.hypot(dx,dy);
     if(d<1.15||(d<2.1&&(dx*P.fx+dy*P.fy)/(d||1)>-.15)){
       const dmg=Math.random()<.2?2:1;z.hp-=dmg;z.fl=.12;hitAny=true;
-      const k=(dmg>1?.85:.55)/(d||1),H0=tileAt(z.x,z.y).H;
-      if(ok(z.x+dx*k,z.y,H0,false,false))z.x+=dx*k;if(ok(z.x,z.y+dy*k,H0,false,false))z.y+=dy*k;
+      const k=(dmg>1?.85:.55)/(d||1);
+      if(ok(z.x+dx*k,z.y,false,false))z.x+=dx*k;if(ok(z.x,z.y+dy*k,false,false))z.y+=dy*k;
       burst(z.x,z.y,tileAt(z.x,z.y).H*U,'#8b1e1e',6,2.6);
       if(dmg>1)addFloat(z.x,z.y,'CRIT!','#ffe066');
       if(z.hp<=0){sfx.kill();burst(z.x,z.y,tileAt(z.x,z.y).H*U,'#4f6b3a',10,3.2);
@@ -1009,7 +1063,7 @@ function swing(){if(over||paused||P.cd>0||P.veh)return;
     if(best){
       const z=best.H*U;
       if(best.o=='Y'){
-        addItem(P.inv,'wood',3);setMod(best,{o:''});sfx.mine();burst(best.x+.5,best.y+.5,z,'#6fa048',10,3);
+        addItem(P.inv,'wood',3);setMod(best,{o:''});sfx.mine();burst(best.x+.5,best.y+.5,z,'#6fa048',8,3);
         addFloat(best.x+.5,best.y+.5,'+3 Wood','#d7a86e');syncUI();
       }else if(best.o=='R'){
         best.rhp=(best.rhp??2)-1;sfx.mine();burst(best.x+.5,best.y+.5,z,'#b7b2a6',8,2.6);shake=Math.min(5,shake+2);
@@ -1017,7 +1071,7 @@ function swing(){if(over||paused||P.cd>0||P.veh)return;
           addFloat(best.x+.5,best.y+.5,'+2 Rock','#d4d0c8');syncUI()}
         else addFloat(best.x+.5,best.y+.5,'Crack!','#d4d0c8');
       }else if(best.o=='K'){
-        setMod(best,{o:''});sfx.mine();burst(best.x+.5,best.y+.5,z,'#c89248',10,3);
+        setMod(best,{o:''});sfx.mine();burst(best.x+.5,best.y+.5,z,'#c89248',8,3);
         const r=Math.random();
         if(r<.22&&countItem(P.inv,'gun')==0){dropLoot(best.x+.5,best.y+.5,'gun',1);dropLoot(best.x+.5,best.y+.5,'ammo',8)}
         else{dropLoot(best.x+.5,best.y+.5,r<.45?'band':r<.7?'food':'ammo',r<.7?1:6);dropLoot(best.x+.5,best.y+.5,Math.random()<.5?'metal':'wood',2);if(Math.random()<.4)dropLoot(best.x+.5,best.y+.5,'gas',1)}
@@ -1083,8 +1137,8 @@ function update(dt){
       v.fuel=Math.max(0,v.fuel-Math.abs(v.spd)*dt*.11);
     }else v.spd*=Math.pow(.15,dt);
     const mvx=Math.cos(v.ang)*v.spd*dt,mvy=Math.sin(v.ang)*v.spd*dt;
-    if(ok(v.x+mvx,v.y,2,true,true))v.x+=mvx;else v.spd*=.3;
-    if(ok(v.x,v.y+mvy,2,true,true))v.y+=mvy;else v.spd*=.3;
+    if(ok(v.x+mvx,v.y,true,true))v.x+=mvx;else v.spd*=.3;
+    if(ok(v.x,v.y+mvy,true,true))v.y+=mvy;else v.spd*=.3;
     P.x=v.x;P.y=v.y;P.fx=Math.cos(v.ang);P.fy=Math.sin(v.ang);P.z=tileAt(P.x,P.y).H*U;P.swim=false;
     updateAmbientAudio(v.spd,rainOn,false);
     if(Math.abs(v.spd)>2.2){for(const z of Z){if(Math.hypot(z.x-v.x,z.y-v.y)<1.05&&z.fl<=0){
@@ -1122,6 +1176,7 @@ function update(dt){
   const nl=lightNow(),cap=CFG.diff=='peaceful'?8:(nl<.3?18:11+Math.min(6,day));
   if(spawnT<=0&&Z.length<cap){spawnT=Math.max(1,(nl<.3?2.2:3.8)-t/150);spawnZombie()}
 
+  // Zombies AI (Zombies CANNOT break your walls or doors!)
   let nearZD=99;
   Z=Z.filter(z=>Math.hypot(z.x-P.x,z.y-P.y)<36);
   for(const z of Z){const dx=P.x-z.x,dy=P.y-z.y,d=Math.hypot(dx,dy);z.cd-=dt;z.fl=Math.max(0,z.fl-dt);
@@ -1131,12 +1186,6 @@ function update(dt){
       if(d>.01){z.fx=dx/d;z.fy=dy/d}
       if(d>.75){const ox=z.x,oy=z.y;move(z,dx,dy,dt,z.sp+Math.min(.65,t/240),false);
         if(Math.hypot(z.x-ox,z.y-oy)>0.001)z.walk+=dt*z.sp*1.5;
-        else if(z.cd<=0&&!P.veh){
-          const blk=[tileAt(z.x+Math.sign(dx)*.65,z.y),tileAt(z.x,z.y+Math.sign(dy)*.65),tileAt(z.x+z.fx*.65,z.y+z.fy*.65)]
-            .find(c=>(c.o=='W'&&c.wt!='s')||(c.o=='D'&&!c.open&&c.wt!='s'));
-          if(blk){z.cd=1.0;sfx.hit();burst(blk.x+.5,blk.y+.5,blk.H*U,'#8a7b6a',5,2);
-            if(blk.o=='W'){blk.whp=(blk.whp||4)-1;if(blk.whp<=0)setMod(blk,{o:'',whp:0,wmhp:0,wt:null,custom:false});else setMod(blk,{whp:blk.whp})}
-            else{blk.dhp=(blk.dhp||5)-1;if(blk.dhp<=0)setMod(blk,{o:'',open:true,custom:false});else setMod(blk,{dhp:blk.dhp})}}}
       }else if(z.cd<=0&&!P.veh){z.cd=.9;
         let rem=z.dmg;if(P.arm>0){const ab=Math.min(P.arm,rem);P.arm-=ab;rem-=ab}
         P.hp-=rem;P.fl=.16;shake=Math.min(9,shake+5);sfx.hurt();
@@ -1162,32 +1211,35 @@ function update(dt){
     p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vz-=95*dt}
   for(let i=FLOATS.length-1;i>=0;i--){const f=FLOATS[i];f.t-=dt;f.z+=26*dt;if(f.t<=0)FLOATS.splice(i,1)}
 
-  // Rebake smooth sliding minimap buffer only when moving >44px from buffer anchor
+  // Rebake fast 144x144 minimap buffer only when moving >22px from anchor
   const sz=MM_SCALES[mmZoom];
-  if(mmDirty||Math.abs(P.x-mmAX)*sz>44||Math.abs(P.y-mmAY)*sz>44){
+  if(mmDirty||Math.abs(P.x-mmAX)*sz>22||Math.abs(P.y-mmAY)*sz>22){
     mmAX=Math.floor(P.x);mmAY=Math.floor(P.y);bakeMinimapBuffer();
   }
   if(P.hp<=0){over=true;saveBest();endBox.style.display='flex'}}
 
-// ---------- silky-smooth 60 FPS following minimap ----------
+// ---------- fast 60 FPS sliding minimap ----------
 function bakeMinimapBuffer(){
-  const sz=MM_SCALES[mmZoom],step=sz<1.5?2:1,half=Math.ceil(110/sz),cold=isColdNow();
-  mmBg.fillStyle='#133552';mmBg.fillRect(0,0,220,220);
+  const sz=MM_SCALES[mmZoom],step=sz<1.8?2:1,half=Math.ceil(72/sz),cold=isColdNow();
+  mmBg.fillStyle='#133552';mmBg.fillRect(0,0,144,144);
   for(let dy=-half;dy<=half;dy+=step)for(let dx=-half;dx<=half;dx+=step){
-    const wx=mmAX+dx,wy=mmAY+dy,px=110+dx*sz,py=110+dy*sz,pw=sz*step+.9;
+    const wx=mmAX+dx,wy=mmAY+dy,px=72+dx*sz,py=72+dy*sz,pw=sz*step+.9;
     mmBg.fillStyle=mapColor(wx,wy,cold);mmBg.fillRect(px,py,pw,pw);
     if(wx>=0&&wx<WORLD&&wy>=0&&wy<WORLD&&coastDist(wx,wy)>=74){
-      const c0=nearestCity(wx,wy),cR=nearestCity(wx+step,wy),cD=nearestCity(wx,wy+step);
+      const c0=nearestCity(wx,wy);
       mmBg.globalAlpha=.2;mmBg.fillStyle=NATIONS[c0.nat].col;mmBg.fillRect(px,py,pw,pw);mmBg.globalAlpha=1;
-      if(cR&&c0.nat!==cR.nat){mmBg.fillStyle='#111';mmBg.fillRect(px+pw-1,py,1.5,pw)}
-      if(cD&&c0.nat!==cD.nat){mmBg.fillStyle='#111';mmBg.fillRect(px,py+pw-1,pw,1.5)}
+      if((dx&2)==0){
+        const cR=nearestCity(wx+step,wy),cD=nearestCity(wx,wy+step);
+        if(cR&&c0.nat!==cR.nat){mmBg.fillStyle='#111';mmBg.fillRect(px+pw-1,py,1.5,pw)}
+        if(cD&&c0.nat!==cD.nat){mmBg.fillStyle='#111';mmBg.fillRect(px,py+pw-1,pw,1.5)}
+      }
     }
   }
   mmDirty=false;
 }
 function drawMinimapOverlay(){
   const sz=MM_SCALES[mmZoom],ds=Math.max(2,sz*.9);
-  const offX=42-(110+(P.x-mmAX)*sz),offY=42-(110+(P.y-mmAY)*sz);
+  const offX=42-(72+(P.x-mmAX)*sz),offY=42-(72+(P.y-mmAY)*sz);
   mg.fillStyle='#133552';mg.fillRect(0,0,84,84);
   mg.drawImage(mmBuf,offX,offY);
   mg.fillStyle='#ffd27a';for(const q of DROPS)mg.fillRect(42+(q.x-P.x)*sz-ds/2,42+(q.y-P.y)*sz-ds/2,ds,ds);
@@ -1220,7 +1272,6 @@ function subBox(tx,ty,hb,x0,x1,y0,y1,z0,z1,topC,sideC,a){
 function tileOutline(x,y,h,col){const X=sx(x,y),Y=sy_(x,y)-h,w=TW/2,q=TH/2;
   g.strokeStyle=col;g.lineWidth=2;g.beginPath();g.moveTo(X,Y);g.lineTo(X+w,Y+q);g.lineTo(X,Y+TH);g.lineTo(X-w,Y+q);g.closePath();g.stroke()}
 
-const isWL=(nx,ny)=>{const n=T(nx,ny);return n.o=='#'||n.o=='W'||n.o=='D'};
 function drawWall(c,col,hW,a){
   const eW=isWL(c.x-1,c.y),eE=isWL(c.x+1,c.y),eN=isWL(c.x,c.y-1),eS=isWL(c.x,c.y+1);
   if(!eW&&!eE&&!eN&&!eS){subBox(c.x,c.y,0,.36,.64,.36,.64,0,hW,shade(col,1.08),col,a)}
@@ -1382,7 +1433,7 @@ function draw(){
   g.fillStyle=cold?'#1a242b':'#16201a';g.fillRect(0,0,W,H);
   const shx=shake?(Math.random()-.5)*shake:0,shy=shake?(Math.random()-.5)*shake:0;
   ox=W/2-(P.x-P.y)*TW/2+shx;oy=H/2-(P.x+P.y)*TH/2-20+P.z+shy;
-  const tm=performance.now()/1000,px=Math.floor(P.x),py=Math.floor(P.y),R=Math.min(40,Math.ceil((W/TW+H/TH)*.5/ZM)+3),
+  const tm=performance.now()/1000,px=Math.floor(P.x),py=Math.floor(P.y),R=Math.min(34,Math.ceil((W/TW+H/TH)*.5/ZM)+2),
     cx0=W/2-W/(2*ZM),cx1=W/2+W/(2*ZM),cy0=H/2-H/(2*ZM),cy1=H/2+H/(2*ZM);
   g.save();g.translate(W/2,H/2);g.scale(ZM,ZM);g.translate(-W/2,-H/2);
   const curT=tileAt(P.x,P.y),inHid=(curT.t=='f'||curT.o=='D')?curT.hid:'',items=[],lamps=[];
@@ -1390,13 +1441,15 @@ function draw(){
   for(let cy=cpy-cr;cy<=cpy+cr;cy++)for(let cx=cpx-cr;cx<=cpx+cr;cx++){
     const X=sx(cx*CHS,cy*CHS)-256,Y=sy_(cx*CHS,cy*CHS)-24;
     if(X>cx1||X+512<cx0||Y>cy1||Y+280<cy0)continue;g.drawImage(chunk(cx,cy),X,Y)}
+  const drawGrass=!cold&&ZM>=.56;
   for(let y=py-R;y<=py+R;y++)for(let x=px-R;x<=px+R;x++){
-    if(Math.abs(x-y-(px-py))>R*1.35)continue;
-    const X=sx(x,y),Y=sy_(x,y);if(X<cx0-TW||X>cx1+TW||Y<cy0-160||Y>cy1+290)continue;
+    if(Math.abs(x-y-(px-py))>R*1.32)continue;
+    const X=sx(x,y),Y=sy_(x,y);if(X<cx0-TW||X>cx1+TW||Y<cy0-160||Y>cy1+280)continue;
     const c=T(x,y);
     if(c.o=='L'&&c.lit)lamps.push(c);
     if((c.H>=3||c.o||c.tc||(c.hid&&c.hid!==inHid)||(c.hid==inHid&&c.rmKey&&!EXPLORED[c.rmKey]))&&!hidden(c,x,y))items.push({k:x+y,t:'c',c});
-    if(!cold&&c.cl)for(const q of c.cl){if(ZM<.62&&q.v%2)continue;items.push({k:q.wx+q.wy,t:'g',c:q,z:c.H*U})}}
+    // Only add swaying grass clumps close to the player (cuts zoomed-out sort by 90%!)
+    if(drawGrass&&c.cl&&Math.abs(x-px)<13&&Math.abs(y-py)<13)for(const q of c.cl){items.push({k:q.wx+q.wy,t:'g',c:q,z:c.H*U})}}
 
   if(bldOn&&!over&&!P.veh){
     const matId=bMat=='m'?'metal':bMat=='s'?'stone':'wood';
@@ -1455,8 +1508,6 @@ function draw(){
           if(insideThis&&c.x+c.y>P.x+P.y+.5&&Math.hypot(c.x-P.x,c.y-P.y)<6)a=.2;
           const col=c.o=='W'?(c.wt=='m'?'#64707a':c.wt=='w'?'#7d5c3b':'#8c887e'):(c.wcol||'#8a7b6a');
           drawWall(c,col,WALL_H,a);
-          if(c.o=='W'&&c.wt!='s'&&c.whp<c.wmhp){const X=sx(c.x+.5,c.y+.5),Y=sy_(c.x+.5,c.y+.5)-20;
-            g.strokeStyle='#222';g.lineWidth=2;g.beginPath();g.moveTo(X-5,Y-5);g.lineTo(X+4,Y+4);g.moveTo(X+4,Y-4);g.lineTo(X-4,Y+4);g.stroke()}
         }else if(c.o=='B'){
           subBox(c.x,c.y,0,.15,.85,.12,.88,0,5,'#6b4a2b','#54381f');
           subBox(c.x,c.y,0,.17,.83,.34,.86,5,10,'#8c4a4a','#723838');
@@ -1515,7 +1566,6 @@ function draw(){
   g.textAlign='left';g.globalAlpha=1;
   g.restore();darkness(lamps,inHid);
 
-  // Smooth 60 FPS following minimap overlay
   drawMinimapOverlay();
 
   if(rainOn||cold){
