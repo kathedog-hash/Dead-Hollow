@@ -151,11 +151,9 @@ const AC=window.AudioContext||window.webkitAudioContext;let actx=null,nbuf=null,
 function audioInit(){if(!AC||CFG.muted)return;
   if(!actx)try{actx=new AC();nbuf=actx.createBuffer(1,actx.sampleRate*.6,actx.sampleRate);
     const d=nbuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
-    // Soft car engine hum
     carOsc=actx.createOscillator();const flt=actx.createBiquadFilter();carGain=actx.createGain();
     carOsc.type='triangle';carOsc.frequency.value=48;flt.type='lowpass';flt.frequency.value=140;carGain.gain.value=0.0001;
     carOsc.connect(flt);flt.connect(carGain);carGain.connect(actx.destination);carOsc.start();
-    // Soft ambient rain hiss
     rainSrc=actx.createBufferSource();rainSrc.buffer=nbuf;rainSrc.loop=true;
     const rf=actx.createBiquadFilter();rf.type='bandpass';rf.frequency.value=1200;rf.Q.value=.6;
     rainGain=actx.createGain();rainGain.gain.value=0.0001;
@@ -215,7 +213,6 @@ function takeItem(inv,id,qty=1){const i=inv.findIndex(x=>x.id==id);if(i<0||inv[i
 // ---------- calendar & seasons (full year + snowy cold months Nov-Mar) ----------
 const MONTHS=[['Jan',31],['Feb',28],['Mar',31],['Apr',30],['May',31],['Jun',30],['Jul',31],['Aug',31],['Sep',30],['Oct',31],['Nov',30],['Dec',31]];
 const DAY=160;
-let calDayOfYear=181; // Start Jul 1 (Summer -> Fall -> long Snowy Winter -> Spring!)
 function getDateInfo(){
   let d=Math.floor((181+t/5)%365),m=0;
   while(m<11&&d>=MONTHS[m][1]){d-=MONTHS[m][1];m++}
@@ -273,7 +270,7 @@ function getNb(rx,ry){
     if(r<.16)return'police';if(r<.32)return'gas';if(r<.47)return'church';if(r<.64)return'trailer';if(r<.82)return'apt';return'house';
   };
   if(style==0){
-    roads.push({x0:cx-19,x1:cx+19,y0:cy-1,y1:cy+1,ax:'x'},{x0:cx-1,x1:cx+1,y0:cy-13,y1:cy+13,ax:'y'});
+    roads.push({x0:cx-19,x1:cx+19,y0:cy-1,y1:cy+1,ax:    'x'},{x0:cx-1,x1:cx+1,y0:cy-13,y1:cy+13,ax:'y'});
     sws.push({x0:cx-20,x1:cx+20,y0:cy-2,y1:cy+2},{x0:cx-2,x1:cx+2,y0:cy-14,y1:cy+14});
     const specs=[[cx-14,cy-10,9,7,true,0],[cx+5,cy-10,9,7,true,1],[cx-15,cy+3,9,6,false,2],[cx+5,cy+3,9,7,false,3]];
     for(const[hx,hy,w,d,s,i]of specs){const kd=pickKind(i),bw=kd=='trailer'?9:w,bd=kd=='trailer'?4:d;
@@ -321,7 +318,6 @@ function getRegionRoads(rx,ry){
   return RDC[k]=segs;
 }
 
-// Fast zero-allocation color sampler for Minimap & Full-Screen World Map (NEVER touches TC!)
 function mapColor(x,y,cold){
   const key=(x+4096)*8192+y+4096,mod=MOD[key];
   if(mod){if(mod.o=='W'||mod.o=='#'||mod.o=='D')return'#dfd7c8';if(mod.t=='f')return'#b58d63'}
@@ -433,7 +429,7 @@ function T(x,y){
             const isPump=nb.houses.some(hs=>hs.pumpX!==null&&x==hs.pumpX&&y==hs.pumpY);
             const isTrash=nb.houses.some(hs=>x==hs.trashX&&y==hs.trashY);
             if(isPump)o='PM';else if(isTrash)o='G';
-            else if(!nearDoor&&((x-nb.cx)%10==3||(y-nb.cy)%10==3)&&hash(x*7,y*11)<.45){o='L';lit=hash(x*31,y*37)>.18}
+            else if(!nearDoor&&((x-nb.cx)%10==3||(y-nb.cy)%10==3)&&hash(x*7,y*11)<.18){o='L';lit=hash(x*31,y*37)>.18}
             else if(hash(x*23,y*29)<.09)litr=1+Math.floor(hash(x+5,y+9)*3);
             break;
           }
@@ -454,12 +450,11 @@ function T(x,y){
     if(onRoad){inCity=true;t='a';H=2;rd=axis;if(hash(x*13+5,y*7+11)<.08)litr=1+Math.floor(hash(x+3,y+17)*3)}
     else if(onShoulder&&t!='w'){
       if(((x%16+16)%16==0&&(y%2==0))||((y%16+16)%16==0&&(x%2==0))){
-        if(hash(x*7,y*11)<.55){inCity=true;H=2;o='L';lit=hash(x*31,y*37)>.28}
+        if(hash(x*7,y*11)<.22){inCity=true;H=2;o='L';lit=hash(x*31,y*37)>.28}
       }else if(hash(x*19,y*23)<.025){inCity=true;H=2;o='G'}
     }
   }
 
-  // More trees around!
   if(!inCity&&t=='g'){const f=vn(x*.06+50,y*.06+50);
     if(hash(x+7,y+13)<(f>.58?.24:.032))o='Y';
     else if(hash(x+19,y+29)<(f>.55?.024:.008))o='U'}
@@ -534,29 +529,52 @@ function chunk(cx,cy){const cold=isColdNow(),k=cx+','+cy+(cold?'_w':'');let ch=C
       q.fillStyle='#a8a298';q.fillRect(X+ox0+4,Y+17-h-oy0*.5,3,2)}}
   CH.set(k,s);if(CH.size>130)CH.delete(CH.keys().next().value);return s}
 
-// ---------- 12 multi-colored layered trees (pine, spruce, autumn gold/orange, sage, cedar) ----------
+// ---------- 12 detailed, varied isometric forest tree sprites ----------
 const TREE_PALETTES=[
-  [124,42,17],[138,44,19],[102,48,20],[162,32,22], // Deep pine, emerald, forest, blue-spruce
-  [44,72,30],[28,75,28],[84,45,22],[148,26,24],   // Golden autumn, amber maple, olive pine, sage
+  [124,42,17],[138,44,19],[102,48,20],[162,32,22],
+  [44,72,30],[28,75,28],[84,45,22],[148,26,24],
   [116,46,16],[155,36,18],[36,68,26],[130,38,20]
 ];
 const TS=[];
-for(let k=0;k<12;k++){const s=document.createElement('canvas');s.width=128;s.height=190;const q=s.getContext('2d');
-  q.fillStyle='rgba(0,0,0,.28)';q.beginPath();q.ellipse(64,178,24,8,0,0,7);q.fill();
-  const[hue,sat,lit]=TREE_PALETTES[k],trunkH=18+(k%5)*4,tiers=4+(k%4);
-  const tg=q.createLinearGradient(58,0,70,0);tg.addColorStop(0,'#7a5430');tg.addColorStop(.6,'#563a20');tg.addColorStop(1,'#362312');
-  q.fillStyle=tg;q.beginPath();q.moveTo(57,178);q.lineTo(61,178-trunkH-40);q.lineTo(67,178-trunkH-40);q.lineTo(71,178);q.closePath();q.fill();
-  for(let i=0;i<tiers;i++){
-    const by=178-trunkH-i*21,hw=36-i*(30/tiers),th=32-i*2;
-    q.fillStyle=`hsl(${hue},${sat}%,${lit+i*3}%)`;
-    q.beginPath();q.moveTo(64,by-th);q.lineTo(64+hw*.45,by-th*.42);q.lineTo(64+hw,by);
-    q.lineTo(64+hw*.55,by-4);q.lineTo(64+hw*.2,by+3);q.lineTo(64,by-3);
-    q.lineTo(64-hw*.2,by+3);q.lineTo(64-hw*.55,by-4);q.lineTo(64-hw,by);
-    q.lineTo(64-hw*.45,by-th*.42);q.closePath();q.fill();
-    q.fillStyle=`hsl(${hue+6},${sat+5}%,${lit+10+i*3.5}%)`;
-    q.beginPath();q.moveTo(64,by-th);q.lineTo(64-hw*.45,by-th*.42);q.lineTo(64-hw,by);q.lineTo(64-hw*.3,by-2);q.lineTo(64,by-th*.35);q.closePath();q.fill();
+for(let k=0;k<12;k++){
+  const s=document.createElement('canvas');s.width=144;s.height=202;const q=s.getContext('2d');
+  const [hue,sat,lit]=TREE_PALETTES[k],broad=(k%4===2||k%4===3),tall=(k%4===0);
+  q.fillStyle='rgba(0,0,0,.30)';q.beginPath();q.ellipse(72,190,29,9,0,0,Math.PI*2);q.fill();
+  const trunkW=tall?7:10,topY=tall?22:42;
+  const bark=q.createLinearGradient(64,0,82,0);bark.addColorStop(0,'#382516');bark.addColorStop(.38,'#805631');bark.addColorStop(.72,'#5a3a22');bark.addColorStop(1,'#2c1d14');
+  q.fillStyle=bark;q.beginPath();q.moveTo(72-trunkW/2,190);q.lineTo(69,topY+48);q.lineTo(76,topY+48);q.lineTo(72+trunkW/2,190);q.closePath();q.fill();
+  q.strokeStyle='#a27649';q.lineWidth=2;q.beginPath();q.moveTo(70,150);q.lineTo(71,topY+60);q.stroke();
+  q.strokeStyle='#51351f';q.lineWidth=4;q.lineCap='round';
+  for(let b=0;b<5;b++){const yy=145-b*19,span=15+b*3;q.beginPath();q.moveTo(72,yy);q.lineTo(72-span,yy-17);q.moveTo(72,yy);q.lineTo(72+span,yy-17);q.stroke()}
+  if(broad){
+    const clusters=tall?7:9;
+    for(let j=0;j<clusters;j++){
+      const a=j/clusters*Math.PI*2,rad=20+(j%3)*7,cx=72+Math.cos(a)*rad,cy=91+Math.sin(a)*rad*.72,rr=22+(j%2)*6;
+      q.fillStyle=`hsl(${hue},${sat}%,${lit+(j%3)*2}%)`;q.beginPath();q.arc(cx,cy,rr,0,Math.PI*2);q.fill();
+      q.fillStyle=`hsl(${hue+5},${Math.min(90,sat+8)}%,${Math.min(72,lit+12)}%)`;q.beginPath();q.arc(cx-rr*.25,cy-rr*.28,rr*.58,0,Math.PI*2);q.fill();
+      q.fillStyle='rgba(20,35,18,.16)';q.beginPath();q.arc(cx+rr*.22,cy+rr*.28,rr*.58,0,Math.PI*2);q.fill();
+    }
+  }else{
+    const tiers=tall?7:5;
+    for(let i=0;i<tiers;i++){
+      const by=177-i*(tall?21:25),half=(tall?13:20)+i*(tall?3:5),height=tall?36:43;
+      q.fillStyle=`hsl(${hue},${sat}%,${lit+i*1.7}%)`;
+      q.beginPath();q.moveTo(72,by-height);q.lineTo(72+half*.45,by-height*.48);q.lineTo(72+half,by);
+      q.lineTo(72+half*.55,by-5);q.lineTo(72,by+3);q.lineTo(72-half*.55,by-5);q.lineTo(72-half,by);
+      q.lineTo(72-half*.45,by-height*.48);q.closePath();q.fill();
+      q.fillStyle=`hsl(${hue+7},${Math.min(90,sat+8)}%,${Math.min(70,lit+12+i*1.4)}%)`;
+      q.beginPath();q.moveTo(72,by-height);q.lineTo(72-half*.45,by-height*.48);q.lineTo(72-half,by);q.lineTo(72-half*.25,by-8);q.lineTo(72,by-height*.34);q.closePath();q.fill();
+      q.strokeStyle=`hsla(${hue+10},${sat}%,${Math.min(75,lit+19)}%,.55)`;q.lineWidth=1.4;
+      q.beginPath();q.moveTo(72,by-height+5);q.lineTo(72-half*.32,by-9);q.moveTo(72,by-height+5);q.lineTo(72+half*.32,by-9);q.stroke();
+    }
   }
-  TS.push(s)}
+  for(let j=0;j<18;j++){
+    const xx=42+((j*23+k*11)%60),yy=48+((j*17+k*7)%105);
+    q.fillStyle=`hsla(${hue+((j%2)?8:-5)},${sat}%,${Math.min(75,lit+14)}%,.65)`;
+    q.beginPath();q.ellipse(xx,yy,2.5,1.2,(j%5)*.5,0,Math.PI*2);q.fill();
+  }
+  TS.push(s);
+}
 
 // ---------- state ----------
 let P,Z,VEH,DROPS,PARTS,FLOATS,BULS,WEATHER,kills,t,spawnT,over,FL=true,HR=12,DR=false,dtar=null,dprog=0,shake=0,mmT=0,lastDay=1;
@@ -815,7 +833,6 @@ function dig(c){const z=c.H*U;sfx.mine();
 }
 
 function free(c){return !c.o&&!c.tc&&Math.abs(c.H-tileAt(P.x,P.y,P.floor).H)<=1&&!(Math.floor(P.x)==c.x&&Math.floor(P.y)==c.y)&&!Z.some(z=>Math.floor(z.x)==c.x&&Math.floor(z.y)==c.y)}
-// Spacious 7x7 Pre-placed House (5x5 walkable interior!)
 function houseOrigin(){const px=Math.floor(P.x+P.fx*4.3),py=Math.floor(P.y+P.fy*4.3);return{hx:px-3,hy:py-3}}
 function canPlaceHouse(hx,hy){
   for(let dy=0;dy<7;dy++)for(let dx=0;dx<7;dx++){
@@ -833,6 +850,7 @@ function placeCustom(){if(over||P.veh)return;
     if(!takeItem(P.inv,matId,12)){addFloat(P.x,P.y,'Need 12 '+ITEMS[matId].n,'#ff8a80');return}
     const hid='custom_'+hx+'_'+hy,wc=bMat=='m'?'#64707a':bMat=='s'?'#8c887e':'#9e7c58',rc=bMat=='m'?'#424b54':bMat=='s'?'#5c5852':'#5b3f24';
     const hp=bMat=='s'?9999:bMat=='m'?24:6;
+    BBOX[hid]={hid,kind:'house',hx,hy,w:6,d:6,floors:1};
     for(let dy=0;dy<7;dy++)for(let dx=0;dx<7;dx++){
       const tc=T(hx+dx,hy+dy),ed=Math.min(dx,6-dx,dy,6-dy);
       const isDoor=(dx==3&&dy==6),isWall=(ed==0&&!isDoor),isWin=(isWall&&((dx==1||dx==5)&&(dy==0||dy==6)||(dy==3&&(dx==0||dx==6))));
@@ -895,7 +913,7 @@ function swing(){if(over||paused||P.cd>0||P.veh)return;
 function spawnZombie(flr=1,bx=null,by=null){
   const day=1+Math.floor(t/DAY),nl=lightNow();
   const makeZ=(x,y,f)=>{const r=Math.random();let tp='w',hp=3,sp=1.32,dmg=10;
-    if((day>=2||nl<.35)&&r<.26){tp='r';hp=2;sp=2.15,dmg=8}
+    if((day>=2||nl<.35)&&r<.26){tp='r';hp=2;sp=2.15;dmg=8}
     else if((day>=2||kills>=8)&&r>.86){tp='b';hp=7;sp=.95;dmg=18}
     Z.push({x,y,hp,mhp:hp,tp,sp,dmg,cd:0,fl:0,walk:Math.random()*6,fx:0,fy:1,flr:f,wt:Math.random()*6,wa:Math.random()*6.28})};
   if(bx!==null){makeZ(bx,by,flr);return}
@@ -908,12 +926,10 @@ function update(dt){
   t+=dt;P.cd-=dt;P.sw=Math.max(0,P.sw-dt);P.fl=Math.max(0,P.fl-dt);shake=Math.max(0,shake-dt*26);
   const day=1+Math.floor(t/DAY);if(day>lastDay){lastDay=day;addFloat(P.x,P.y,'Day '+day,'#ffd27a')}
 
-  // Calendar season & snow transition check
   const cold=isColdNow();
   if(cold!==LAST_COLD){LAST_COLD=cold;mmDirty=true;wmBufState=null;bakeMinimapBuffer();
     addFloat(P.x,P.y,cold?'❄️ Winter Snow Arrived!':'🌸 Spring Melt!','#b8e2ff')}
 
-  // Random rainstorm / snowfall weather cycle (moderate duration ~40-65s)
   rainTimer-=dt;
   if(rainTimer<=0){
     rainOn=!rainOn;
@@ -1000,7 +1016,6 @@ function update(dt){
   const nl=lightNow(),cap=CFG.diff=='peaceful'?8:(nl<.3?18:11+Math.min(6,day));
   if(spawnT<=0&&Z.length<cap){spawnT=Math.max(1,(nl<.3?2.2:3.8)-t/150);spawnZombie()}
 
-  // Zombies AI + proximity groans
   let nearZD=99;
   Z=Z.filter(z=>Math.hypot(z.x-P.x,z.y-P.y)<36);
   for(const z of Z){const dx=P.x-z.x,dy=P.y-z.y,d=Math.hypot(dx,dy);z.cd-=dt;z.fl=Math.max(0,z.fl-dt);
@@ -1039,14 +1054,13 @@ function update(dt){
     p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vz-=95*dt}
   for(let i=FLOATS.length-1;i>=0;i--){const f=FLOATS[i];f.t-=dt;f.z+=26*dt;if(f.t<=0)FLOATS.splice(i,1)}
 
-  // Steady minimap buffer (only rebake when stepping out of sector or zoom/build changes)
   const edge=Math.floor(34/MM_SCALES[mmZoom]);
   if(Math.abs(P.x-mmCX)>edge||Math.abs(P.y-mmCY)>edge){mmCX=Math.floor(P.x);mmCY=Math.floor(P.y);mmDirty=true}
   if(mmDirty){bakeMinimapBuffer()}
   mmT-=dt;if(mmT<=0){mmT=.1;drawMinimapOverlay()}
   if(P.hp<=0){over=true;saveBest();endBox.style.display='flex'}}
 
-// ---------- cached steady minimap (zero flicker, zero TC churn!) ----------
+// ---------- cached steady minimap ----------
 function bakeMinimapBuffer(){
   const sz=MM_SCALES[mmZoom],step=sz<1.5?2:1,half=Math.ceil(42/sz),cold=isColdNow();
   mmBg.fillStyle='#0a0e0c';mmBg.fillRect(0,0,84,84);
@@ -1248,9 +1262,9 @@ function draw(){
         g.globalAlpha=.25;g.fillStyle='#ffd27a';g.beginPath();g.arc(X,Y-24,12,0,7);g.fill();g.globalAlpha=1}
       if(c.o){g.save();g.translate(0,-h);
         if(c.o=='Y'){const s=.46+hash(c.x+3,c.y+5)*.94,v=Math.floor(hash(c.x+1,c.y)*12);
-          const X=sx(c.x+.5,c.y+.5),Y=sy_(c.x+.5,c.y+.5);
+          const X=sx(c.x+.5,c.y+.5),Y=sy_(c.x+.5,c.y+.5)+16;
           g.globalAlpha=(c.x+c.y>P.x+P.y&&Math.hypot(c.x-P.x,c.y-P.y)<3.5)?.4:1;
-          g.drawImage(TS[v],X-64*s,Y-178*s,128*s,190*s);g.globalAlpha=1}
+          g.drawImage(TS[v],X-72*s,Y-190*s,144*s,202*s);g.globalAlpha=1}
         else if(c.o=='U'){const X=sx(c.x+.5,c.y+.5),Y=sy_(c.x+.5,c.y+.5)+12;
           g.fillStyle='rgba(0,0,0,.22)';g.beginPath();g.ellipse(X,Y+3,13,5,0,0,7);g.fill();
           g.fillStyle=cold?'#8eb4a0':'#2f6b29';g.beginPath();g.arc(X-6,Y-4,8,0,7);g.arc(X+6,Y-4,8,0,7);g.arc(X,Y-10,9,0,7);g.fill();
@@ -1292,8 +1306,33 @@ function draw(){
             g.strokeStyle='#222';g.lineWidth=2;g.beginPath();g.moveTo(X-6,Y-6);g.lineTo(X+4,Y+4);g.moveTo(X+5,Y-4);g.lineTo(X-4,Y+5);g.stroke()}}
         g.restore();g.globalAlpha=1}
       if(c.hid&&c.hid!==inHid&&c.rz>0){
+        const bld=BBOX[c.hid];
         g.save();g.translate(0,-h-c.rz);const rc=cold?'#dbe6ee':(c.rcol||'#4b3b32');
-        tile(c.x,c.y,cold?'#eef4f8':shade(rc,1.12),10,1,cold?'#9eb0bc':shade(rc,.85));g.restore()}
+        tile(c.x,c.y,cold?'#eef4f8':shade(rc,1.12),10,1,cold?'#9eb0bc':shade(rc,.85));
+        if(bld&&c.x===bld.hx+Math.floor(bld.w/2)&&c.y===bld.hy+Math.floor(bld.d/2)){
+          const X=sx(c.x+.5,c.y+.5),Y=sy_(c.x+.5,c.y+.5)-7;
+          if(bld.kind==='church'){
+            g.fillStyle='#51483f';g.beginPath();g.moveTo(X,Y-23);g.lineTo(X-9,Y-5);g.lineTo(X+9,Y-5);g.closePath();g.fill();
+            g.fillStyle='#d7c7a2';g.fillRect(X-2,Y-32,4,12);g.fillRect(X-7,Y-27,14,3);
+          }else if(bld.kind==='gas'){
+            g.fillStyle='#555d62';g.fillRect(X-12,Y-8,24,8);g.fillStyle='#9da8ad';g.fillRect(X-9,Y-13,18,5);
+            g.fillStyle='#e7d6a2';g.fillRect(X-5,Y-11,10,2);
+          }else if(bld.kind==='apt'){
+            g.fillStyle='#58656b';g.fillRect(X-9,Y-15,18,13);g.fillStyle='#87969b';g.fillRect(X-7,Y-18,14,4);
+            g.fillStyle='#303b40';g.fillRect(X-5,Y-11,10,7);
+          }else if(bld.kind==='police'){
+            g.fillStyle='#53616c';g.fillRect(X-12,Y-6,24,6);g.fillStyle='#8797a1';g.fillRect(X-8,Y-12,16,6);
+            g.fillStyle='#b83d37';g.fillRect(X-5,Y-14,4,3);g.fillStyle='#4b83c2';g.fillRect(X+1,Y-14,4,3);
+          }else if(bld.kind==='trailer'){
+            g.fillStyle='#4e585d';g.fillRect(X-5,Y-10,10,8);g.fillStyle='#a9b1b4';g.fillRect(X-7,Y-12,14,3);
+          }else{
+            const variant=Math.floor(hash(bld.hx,bld.hy)*3);
+            if(variant===0){g.fillStyle='#59656a';g.fillRect(X-10,Y-7,20,6);g.fillStyle='#9ca8aa';g.fillRect(X-7,Y-10,14,3)}
+            else if(variant===1){g.fillStyle='#705b43';g.fillRect(X-3,Y-17,6,16);g.fillStyle='#9c7952';g.fillRect(X-5,Y-18,10,3)}
+            else{g.fillStyle='#35444a';g.fillRect(X-9,Y-5,18,4);g.fillStyle='#b9c5c7';g.fillRect(X-6,Y-9,12,4)}
+          }
+        }
+        g.restore()}
     }
     else if(it.t=='p')person(P,'#2d5aa0','#e0b894',P.z,true);
     else if(it.t=='v')drawJeep(it.v);
@@ -1323,7 +1362,6 @@ function draw(){
     g.strokeStyle='#ffd27a';g.lineWidth=4;g.beginPath();g.arc(X,Y,15,-1.57,-1.57+6.28*Math.min(1,dprog/drillDur(dtar)));g.stroke()}
   g.restore();darkness(lamps);
 
-  // Rain streaks / Winter snowfall
   if(rainOn||cold){
     if(cold){
       g.fillStyle=rainOn?'rgba(240,248,255,.78)':'rgba(240,248,255,.32)';
@@ -1339,7 +1377,6 @@ function draw(){
     g.strokeStyle='rgba(255,255,255,.32)';g.lineWidth=2;g.beginPath();g.arc(joy.x,joy.y,44,0,7);g.stroke();
     g.fillStyle='rgba(255,255,255,.42)';g.beginPath();g.arc(kx,ky,18,0,7);g.fill()}
 
-  // HUD with Full-Year Date, Town Name, Waypoint Compass, Gas Meter
   const curNb=getNb(Math.floor(P.x/REG),Math.floor(P.y/REG));
   const inTown=curNb&&P.x>=curNb.x0&&P.x<=curNb.x1&&P.y>=curNb.y0&&P.y<=curNb.y1;
   g.fillStyle='#0009';g.fillRect(10,10,256,P.veh?88:72);
