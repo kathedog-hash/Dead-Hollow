@@ -306,22 +306,32 @@ button{font-family:inherit;cursor:pointer;color:#fff}
 
     <div id="cmdTabMap" class="cmdGrid">
       <div class="cmdLeft">
-        <div class="fltRow" id="cmdFilters">
+       <div class="fltRow" id="cmdFilters">
           <button data-f="names" class="on">Nations</button>
           <button data-f="owned" class="on">Owned</button>
           <button data-f="wild" class="on">Unclaimed</button>
           <button data-f="bases" class="on">Outposts</button>
-          <button data-f="units" class="on">Convoys</button>
+          <button data-f="units" class="on">Forces</button>
           <button id="cmExpandBtn" class="on" style="margin-left:auto;border-color:#ffd27a88">⤢ Size</button>
+        </div>
+        <div class="fltRow" id="cmStackBar" style="margin-top:0">
+          <span style="font-size:9.5px;color:#ffd27a;font-weight:800;align-self:center;margin-right:2px">Stack Max:</span>
+          <button data-sc="3">3</button>
+          <button data-sc="5" class="on">5</button>
+          <button data-sc="10">10</button>
+          <button data-sc="99">∞</button>
+          <button id="cmGroupBtn" class="on" style="background:#1e3a5f;border-color:#60a5fa88">🧩 Group Nearby</button>
+          <button id="cmTapMoveBtn" style="border-color:#fbbf2488">🎯 Tap-Move: OFF</button>
         </div>
         <canvas id="cmdMap"></canvas>
         <div id="cmdUnitSelBar">
-          <span id="cmdUnitSelLbl">Unit #1</span>
+          <span id="cmdUnitSelLbl">Task Force</span>
           <span style="display:flex;gap:4px;flex-wrap:wrap">
             <button id="cuPeekBtn">👁️ Peek</button>
             <button id="cuEscBtn">Escort</button>
             <button id="cuWorkBtn">🪓 Gather</button>
             <button id="cuDraftBtn">★ Squad</button>
+            <button id="cuSplitBtn">✂️ Split</button>
             <button id="cuGoBtn">→ Target</button>
             <button id="cuRepBtn">🔧 Fix</button>
           </span>
@@ -359,6 +369,7 @@ button{font-family:inherit;cursor:pointer;color:#fff}
             </span>
           </h4>
           <div class="fltRow" id="unitFilters">
+           <button id="unitStackModeBtn" class="on" style="border-color:#fbbf2488">📦 Stacks</button>
             <button data-uf="all" class="on">All</button>
             <button data-uf="assault">Assault</button>
             <button data-uf="escort">Escort</button>
@@ -772,7 +783,7 @@ let MONEY=300,INCOME_T=10,FACTORY_T=30,PLAYER_CAMO='green',SQUAD_CAMO='green',UN
 let LOCKED_ITEMS={axe:true,gun:true,shotgun:true,rifle:true,rpg:true};
 let ARMY_UNITS=[],AI_ARMIES=[],AIR_EVENTS=[],MIL_BASES=[],ROAD_UNITS=[],TURRETS=[],WAR_LOG=[],NEXT_UNIT_ID=1;
 let cmdTargetCityId=null,cmdSpawnCityId=null,rallyCityId=null,selectedCmdUnitId=null,cmdCamoChoice='green',sellMode=false,mktTab='sell',bagCat='all',liveWarView=false;
-let escortOrder='follow',unitFilter='all',dmgVignette=0;
+let escortOrder='follow',unitFilter='all',dmgVignette=0,STACK_CAP=5,selectedStackUids=[],tapMoveMode=false,unitStackView=true;
 let peekUnitId=null,fireHeld=false,cmdCX=4096,cmdCY=4096,cmdZoom=.30,cmdDown=null,cmdBufCold=null,cmdLiveTick=0;
 let mapFilters={names:true,owned:true,wild:true,bases:true,units:true};
 let dipTick=10,sirenTimer=0,roadSpawnT=14,siegeTick=0;
@@ -3105,16 +3116,157 @@ function drawWorldMap(rebake=false){
   }
   drawFactionLabels(wmg,W0,H0,wmCX,wmCY,sc);
   if(mapFilters.bases)for(const mb of MIL_BASES){const bx=(mb.x-wmCX)*sc+W0/2,by=(mb.y-wmCY)*sc+H0/2;if(bx<-20||bx>W0+20||by<-20||by>H0+20)continue;wmg.fillStyle='#d97706';wmg.fillRect(bx-3,by-3,6,6)}
-  if(mapFilters.units){
-    for(const u of ARMY_UNITS){const ux=(u.x-wmCX)*sc+W0/2,uy=(u.y-wmCY)*sc+H0/2,tgt=CITIES.find(c=>c.id==u.targetCityId);if(tgt&&u.state=='moving'){wmg.strokeStyle='rgba(251,191,36,.65)';wmg.setLineDash([4,3]);wmg.lineWidth=1.5;wmg.beginPath();wmg.moveTo(ux,uy);wmg.lineTo((tgt.cx-wmCX)*sc+W0/2,(tgt.cy-wmCY)*sc+H0/2);wmg.stroke();wmg.setLineDash([])}wmg.fillStyle='#fbbf24';wmg.beginPath();wmg.arc(ux,uy,4,0,7);wmg.fill();wmg.strokeStyle='#111';wmg.lineWidth=1;wmg.stroke()}
-    for(const a of AI_ARMIES){if(a.isGarrison)continue;const ax=(a.x-wmCX)*sc+W0/2,ay=(a.y-wmCY)*sc+H0/2;wmg.fillStyle=a.col;wmg.beginPath();wmg.arc(ax,ay,3.8,0,7);wmg.fill();wmg.strokeStyle='#fff';wmg.lineWidth=.8;wmg.stroke()}
+ if(mapFilters.units){
+    const cStacks=buildMapStacks(ARMY_UNITS,sc);
+    for(const st of cStacks){
+      const ux=(st.x-cmdCX)*sc+W0/2+st.ox,uy=(st.y-cmdCY)*sc+H0/2+st.oy;
+      const isSel=st.units.some(u=>selectedStackUids.includes(u.id)||u.id==selectedCmdUnitId);
+      if(st.lead.route&&st.lead.route.length&&st.lead.state=='moving'){
+        cmg.strokeStyle=isSel?'#4ade80':'rgba(255,210,122,.78)';cmg.setLineDash([5,3]);cmg.lineWidth=isSel?2.4:1.6;
+        cmg.beginPath();cmg.moveTo(ux,uy);
+        for(const pt of st.lead.route)cmg.lineTo((pt.x-cmdCX)*sc+W0/2,(pt.y-cmdCY)*sc+H0/2);
+        cmg.stroke();cmg.setLineDash([]);
+      }
+      drawCoNCounter(cmg,ux,uy,st.units,isSel,false,false);
+      st._sx=ux;st._sy=uy;
+    }
+    window._lastCmdStacks=cStacks;
+    for(const a of AI_ARMIES){if(a.isGarrison)continue;const ax=(a.x-cmdCX)*sc+W0/2,ay=(a.y-cmdCY)*sc+H0/2,n=NATIONS[a.nat];drawCoNCounter(cmg,ax,ay,[a],false,n&&n.dip=='war',n&&n.dip=='ally',a.col)}
   }
   for(const v of VEH){const vx=(v.x-wmCX)*sc+W0/2,vy=(v.y-wmCY)*sc+H0/2;wmg.fillStyle='#7ec8e3';wmg.fillRect(vx-4,vy-4,8,8);wmg.strokeStyle='#fff';wmg.lineWidth=1;wmg.strokeRect(vx-4,vy-4,8,8)}
   const px=(P.x-wmCX)*sc+W0/2,py=(P.y-wmCY)*sc+H0/2;wmg.fillStyle='#3b82f6';wmg.beginPath();wmg.arc(px,py,5,0,7);wmg.fill();wmg.strokeStyle='#fff';wmg.lineWidth=1.5;wmg.stroke();
   if(WP){const wx=(WP.x-wmCX)*sc+W0/2,wy=(WP.y-wmCY)*sc+H0/2;wmg.strokeStyle='rgba(255,95,95,.85)';wmg.setLineDash([5,4]);wmg.lineWidth=2;wmg.beginPath();wmg.moveTo(px,py);wmg.lineTo(wx,wy);wmg.stroke();wmg.setLineDash([]);wmg.fillStyle='#ff4757';wmg.beginPath();wmg.arc(wx,wy,6,0,7);wmg.fill();wmg.fillStyle='#fff';wmg.font='bold 11px system-ui';wmg.fillText('📍 WAYPOINT',wx,wy-10)}
   wmg.textAlign='left';
 }
+// ---------- Conflict of Nations Unit Stack & Counter System ----------
+function getUnitPriority(tp){return tp=='tank'?5:tp=='swat'?4:tp=='humvee'?3:tp=='truck_troop'||tp=='truck_cargo'?2:1}
 
+function buildMapStacks(units,sc){
+  // 1. Group units linked to the same leader (or within visual proximity on map) up to STACK_CAP
+  const used=new Set(),stacks=[];
+  const leadMap=new Map();
+  for(const u of units){
+    if(u.followId){const arr=leadMap.get(u.followId)||[];arr.push(u);leadMap.set(u.followId,arr)}
+  }
+  const proxThresh=Math.max(14,26/Math.max(.08,sc));
+  // First build logical leader stacks
+  for(const u of units){
+    if(used.has(u.id))continue;
+    if(!u.followId&&leadMap.has(u.id)){
+      const grp=[u];used.add(u.id);
+      for(const f of leadMap.get(u.id)){if(grp.length<STACK_CAP){grp.push(f);used.add(f.id)}}
+      stacks.push({lead:u,units:grp,x:u.x,y:u.y});
+    }
+  }
+  // Then cluster remaining nearby units up to STACK_CAP
+  for(const u of units){
+    if(used.has(u.id))continue;
+    const grp=[u];used.add(u.id);
+    for(const o of units){
+      if(used.has(o.id)||grp.length>=STACK_CAP)break;
+      if(o.state===u.state&&o.targetCityId===u.targetCityId&&Math.hypot(o.x-u.x,o.y-u.y)<proxThresh){
+        grp.push(o);used.add(o.id);
+      }
+    }
+    grp.sort((a,b)=>getUnitPriority(b.type)-getUnitPriority(a.type));
+    stacks.push({lead:grp[0],units:grp,x:grp[0].x,y:grp[0].y});
+  }
+  // Spread overlapping stack cards slightly on screen if multiple stacks occupy the same HQ
+  for(let i=0;i<stacks.length;i++){
+    stacks[i].ox=0;stacks[i].oy=0;
+    for(let j=0;j<i;j++){
+      const dx=(stacks[i].x-stacks[j].x)*sc+stacks[i].ox-stacks[j].ox;
+      const dy=(stacks[i].y-stacks[j].y)*sc+stacks[i].oy-stacks[j].oy;
+      if(Math.abs(dx)<40&&Math.abs(dy)<22){stacks[i].oy-=22;if(i%2)stacks[i].ox+=18}
+    }
+  }
+  return stacks;
+}
+
+function drawCoNCounter(ctx,x,y,units,isSel,isHostile,isAlly,colOverride){
+  const lead=units.slice().sort((a,b)=>getUnitPriority(b.type)-getUnitPriority(a.type))[0];
+  const spec=ARMY_CATALOG.find(a=>a.type==lead.type);
+  const ic=lead.type=='commander'?'👑':(spec?spec.ic:'🪖');
+  const cnt=units.length;
+  const w=cnt>1?44:30,h=19;
+  let hp=0,mhp=0;for(const u of units){hp+=Math.max(0,u.hp);mhp+=(u.mhp||130)}
+  const hpPct=mhp>0?Math.min(1,hp/mhp):1;
+  const hdrCol=colOverride||(isHostile?'#dc2626':isAlly?'#3b82f6':lead.escortMe?'#22c55e':'#eab308');
+
+  ctx.save();
+  ctx.fillStyle='rgba(8,14,12,.92)';
+  ctx.fillRect(x-w/2,y-h/2,w,h);
+  // Top CoN header bar
+  ctx.fillStyle=hdrCol;
+  ctx.fillRect(x-w/2,y-h/2,w,3.5);
+  // Border highlight when selected
+  ctx.strokeStyle=isSel?'#ffffff':hdrCol;
+  ctx.lineWidth=isSel?2.2:1.2;
+  ctx.strokeRect(x-w/2,y-h/2,w,h);
+  // Icon & Stack Count
+  ctx.font='11px system-ui';ctx.textAlign=cnt>1?'left':'center';ctx.fillStyle='#fff';
+  ctx.fillText(ic,cnt>1?x-w/2+4:x,y+4);
+  if(cnt>1){
+    ctx.font='bold 10px system-ui';ctx.textAlign='right';ctx.fillStyle='#fde68a';
+    ctx.fillText('×'+cnt,x+w/2-4,y+3.5);
+  }
+  // Bottom HP Bar
+  ctx.fillStyle='#1f2937';ctx.fillRect(x-w/2+2,y+h/2-4,w-4,2.5);
+  ctx.fillStyle=hpPct>.45?'#4ade80':'#ef4444';ctx.fillRect(x-w/2+2,y+h/2-4,(w-4)*hpPct,2.5);
+  ctx.restore();
+}
+
+function groupNearbyUnits(){
+  const pool=ARMY_UNITS.filter(u=>P.veh!==u);
+  for(const u of pool)u.followId=null;
+  const used=new Set();let made=0;
+  // Sort heavy units first so Tanks/Humvees become Task Force Leaders
+  pool.sort((a,b)=>getUnitPriority(b.type)-getUnitPriority(a.type));
+  for(const lead of pool){
+    if(used.has(lead.id))continue;
+    used.add(lead.id);let sz=1;
+    for(const o of pool){
+      if(used.has(o.id)||sz>=STACK_CAP)break;
+      if(Math.hypot(o.x-lead.x,o.y-lead.y)<45){
+        o.followId=lead.id;o.targetCityId=lead.targetCityId;o.escortMe=lead.escortMe;o.workMode=false;
+        if(lead.state=='moving')o.state='moving';
+        used.add(o.id);sz++;
+      }
+    }
+    if(sz>1)made++;
+  }
+  sfx.build();pushToast('🧩 Grouped into Task Forces (Max ×'+STACK_CAP+')','#60a5fa');
+  syncUI();renderCmdUnits(true);drawCmdMap();
+}
+
+function splitSelectedStack(){
+  const units=ARMY_UNITS.filter(u=>selectedStackUids.includes(u.id));
+  if(units.length<2){pushToast('Select a stack of 2+ units to split!','#ffd27a');return}
+  const half=Math.ceil(units.length/2),g1=units.slice(0,half),g2=units.slice(half);
+  const lead1=g1[0],lead2=g2[0];
+  lead1.followId=null;lead2.followId=null;
+  lead2.x+=4;lead2.y+=4;
+  for(let i=1;i<g1.length;i++)g1[i].followId=lead1.id;
+  for(let i=1;i<g2.length;i++){g2[i].followId=lead2.id;g2[i].x+=4;g2[i].y+=4}
+  selectedStackUids=g2.map(u=>u.id);selectedCmdUnitId=lead2.id;
+  sfx.pick();pushToast('✂️ Split into ×'+g1.length+' & ×'+g2.length+' Task Forces','#ffd27a');
+  updateCmdUnitSelBar();renderCmdUnits(true);drawCmdMap();
+}
+
+function moveSelectedStackToCity(city){
+  const units=ARMY_UNITS.filter(u=>selectedStackUids.includes(u.id));
+  if(!units.length||!city)return;
+  units.sort((a,b)=>getUnitPriority(b.type)-getUnitPriority(a.type));
+  const lead=units[0];
+  lead.followId=null;lead.escortMe=false;lead.workMode=false;lead.targetCityId=city.id;
+  lead.route=buildHighwayRoute(lead.x,lead.y,city.cx,city.cy);lead.state='moving';
+  for(let i=1;i<units.length;i++){
+    const f=units[i];f.followId=lead.id;f.escortMe=false;f.workMode=false;f.targetCityId=city.id;f.state='moving';
+  }
+  sfx.cannon();pushToast('⚔️ Task Force (×'+units.length+') → '+(city.customName||city.name),'#4ade80');
+  logWar('Task Force (×'+units.length+') marching → '+(city.customName||city.name),'#ffd27a');
+  syncUI();renderCmdUnits(true);updateCmdUnitSelBar();drawCmdMap();
+}
 // ---------- High Command Center UI ----------
 function sizeCmdMap(){const r=cm.getBoundingClientRect();if(r.width>10&&r.height>10){cm.width=Math.round(r.width);cm.height=Math.round(r.height);drawCmdMap()}}
 function openCmdModal(){
@@ -3152,14 +3304,20 @@ function renderCmdTech(){
   }
 }
 function updateCmdUnitSelBar(){
-  const bar=document.getElementById('cmdUnitSelBar'),u=selectedCmdUnitId!=null?ARMY_UNITS.find(x=>x.id==selectedCmdUnitId):null;
+  const bar=document.getElementById('cmdUnitSelBar');
+  const stUnits=ARMY_UNITS.filter(u=>selectedStackUids.includes(u.id));
+  const u=stUnits[0]||(selectedCmdUnitId!=null?ARMY_UNITS.find(x=>x.id==selectedCmdUnitId):null);
   if(!u){bar.style.display='none';return}
+  if(!stUnits.length)selectedStackUids=[u.id];
+  const grp=stUnits.length?stUnits:[u];
   bar.style.display='flex';
-  const spec=ARMY_CATALOG.find(a=>a.type==u.type)||ARMY_CATALOG[0],repCost=Math.max(0,Math.round((u.mhp-u.hp)*.55));
-  document.getElementById('cmdUnitSelLbl').textContent=spec.ic+' #'+u.id+' '+spec.n+' · HP '+Math.round(u.hp)+'/'+u.mhp;
-  document.getElementById('cuEscBtn').textContent=u.escortMe?'✓ Escorting':'Escort Me';
-  const wb=document.getElementById('cuWorkBtn');wb.style.display=u.type=='infantry'?'inline-block':'none';wb.textContent=u.workMode?'✓ Gathering':'🪓 Gather';
-  const db=document.getElementById('cuDraftBtn');db.style.display=(u.type=='infantry'&&RECRUITS.length<3)?'inline-block':'none';
+  const spec=ARMY_CATALOG.find(a=>a.type==u.type)||ARMY_CATALOG[0];
+  let repCost=0;for(const x of grp)repCost+=Math.max(0,Math.round((x.mhp-x.hp)*.55));
+  document.getElementById('cmdUnitSelLbl').textContent=grp.length>1?(spec.ic+' Task Force ×'+grp.length):(spec.ic+' #'+u.id+' '+spec.n+' · HP '+Math.round(u.hp)+'/'+u.mhp);
+  document.getElementById('cuEscBtn').textContent=grp.every(x=>x.escortMe)?'✓ Escorting':'Escort';
+  const wb=document.getElementById('cuWorkBtn');wb.style.display=grp.some(x=>x.type=='infantry')?'inline-block':'none';wb.textContent=grp.some(x=>x.workMode)?'✓ Gather':'🪓 Gather';
+  const db=document.getElementById('cuDraftBtn');db.style.display=(grp.length==1&&u.type=='infantry'&&RECRUITS.length<3)?'inline-block':'none';
+  const sb=document.getElementById('cuSplitBtn');sb.style.display=grp.length>1?'inline-block':'none';
   const rb=document.getElementById('cuRepBtn');rb.style.display=repCost>5?'inline-block':'none';rb.textContent='🔧 $'+repCost;
 }
 function renderCmdCityBuildings(){
@@ -3189,6 +3347,45 @@ function getFilteredUnits(){
 }
 function renderCmdUnits(forceRebuild=false){
   const ul=document.getElementById('cmdUnitList'),list=getFilteredUnits();
+  if(unitStackView){
+    const stacks=buildMapStacks(list,cmdZoom);
+    const sig='ST:'+unitFilter+':'+selectedStackUids.join(',')+':'+stacks.map(s=>s.lead.id+'x'+s.units.length).join(',');
+    if(forceRebuild||sig!==lastUnitListSig){
+      lastUnitListSig=sig;ul.innerHTML='';
+      if(!stacks.length){ul.innerHTML='<div style="opacity:.65;font-size:10px">No matching task forces.</div>';return}
+      for(const st of stacks){
+        const lead=st.lead,spec=ARMY_CATALOG.find(a=>a.type==lead.type)||ARMY_CATALOG[0];
+        const isSel=st.units.some(x=>selectedStackUids.includes(x.id));
+        const row=document.createElement('div');row.className='urow'+(isSel?' sel':'');row.dataset.uid=lead.id;
+        row.onclick=()=>{selectedCmdUnitId=lead.id;selectedStackUids=st.units.map(x=>x.id);cmdCX=lead.x;cmdCY=lead.y;cmdZoom=Math.max(cmdZoom,.45);updateCmdUnitSelBar();renderCmdUnits(true);drawCmdMap()};
+        const info=document.createElement('div');const title=document.createElement('b');const sub=document.createElement('div');sub.style.fontSize='9px';sub.style.opacity='.78';
+        info.append(title,sub);
+        const btns=document.createElement('div');btns.style.display='flex';btns.style.gap='2.5px';btns.style.flexWrap='wrap';btns.style.justifyContent='flex-end';
+        const bEsc=document.createElement('button');
+        bEsc.onclick=e=>{e.stopPropagation();const on=!st.units.every(x=>x.escortMe);for(const x of st.units){x.escortMe=on;if(on){x.followId=null;x.holdX=x.x;x.holdY=x.y}}syncUI();renderCmdUnits();updateCmdUnitSelBar()};
+        const bPeek=document.createElement('button');bPeek.textContent='👁️';
+        bPeek.onclick=e=>{e.stopPropagation();peekUnitId=lead.id;peekBanner.style.display='flex';document.getElementById('peekLbl').textContent='👁️ Watching '+spec.n+' #'+lead.id;cmdModal.style.display='none';paused=false;resetInputs()};
+        const bGo=document.createElement('button');bGo.textContent='Go';
+        bGo.onclick=e=>{e.stopPropagation();const t0=CITIES.find(c=>c.id==cmdTargetCityId);if(t0){selectedStackUids=st.units.map(x=>x.id);moveSelectedStackToCity(t0)}};
+        btns.append(bEsc,bPeek,bGo);
+        if(st.units.length>1){const bSp=document.createElement('button');bSp.textContent='✂️';bSp.onclick=e=>{e.stopPropagation();selectedStackUids=st.units.map(x=>x.id);splitSelectedStack()};btns.appendChild(bSp)}
+        else{const bDis=document.createElement('button');bDis.textContent='✖';bDis.className='dis';bDis.onclick=e=>{e.stopPropagation();disbandUnit(lead)};btns.appendChild(bDis)}
+        row.append(info,btns);ul.appendChild(row);
+        row._srefs={title,sub,bEsc,st,spec};
+      }
+    }
+    for(const row of ul.children){
+      if(!row._srefs)continue;
+      const{title,sub,bEsc,st,spec}=row._srefs,lead=st.lead,tgt=CITIES.find(c=>c.id==lead.targetCityId);
+      let hp=0,mhp=0,ks=0;for(const x of st.units){hp+=Math.max(0,x.hp);mhp+=(x.mhp||130);ks+=x.kills}
+      const stTxt=lead.workMode?'Gather':lead.escortMe?'Escort':lead.state=='garrison'?'Garrison':lead.state=='assaulting'?'Assault':'Move';
+      title.textContent=(st.units.length>1?(spec.ic+' Task Force ×'+st.units.length):(spec.ic+'#'+lead.id+' '+spec.n));
+      sub.textContent=stTxt+' → '+(lead.escortMe?'You':(tgt?(tgt.customName||tgt.name):'?'))+' · HP '+Math.round(hp)+'/'+Math.round(mhp)+' · K:'+ks;
+      bEsc.textContent=st.units.every(x=>x.escortMe)?'✓Esc':'Esc';bEsc.className=st.units.every(x=>x.escortMe)?'esc':'';
+    }
+    return;
+  }
+
   const sig=unitFilter+':'+selectedCmdUnitId+':'+list.map(u=>u.id).join(',');
   if(forceRebuild||sig!==lastUnitListSig){
     lastUnitListSig=sig;ul.innerHTML='';
@@ -3196,7 +3393,7 @@ function renderCmdUnits(forceRebuild=false){
     for(const u of list){
       const spec=ARMY_CATALOG.find(a=>a.type==u.type)||ARMY_CATALOG[0];
       const row=document.createElement('div');row.className='urow'+(u.id==selectedCmdUnitId?' sel':'');row.dataset.uid=u.id;
-      row.onclick=()=>{selectedCmdUnitId=u.id;cmdCX=u.x;cmdCY=u.y;cmdZoom=Math.max(cmdZoom,.55);updateCmdUnitSelBar();renderCmdUnits(true);drawCmdMap()};
+      row.onclick=()=>{selectedCmdUnitId=u.id;selectedStackUids=[u.id];cmdCX=u.x;cmdCY=u.y;cmdZoom=Math.max(cmdZoom,.55);updateCmdUnitSelBar();renderCmdUnits(true);drawCmdMap()};
       const info=document.createElement('div');
       const title=document.createElement('b');const rkEl=document.createElement('span');rkEl.style.color='#ffd27a';
       const sub=document.createElement('div');sub.style.fontSize='9px';sub.style.opacity='.78';
@@ -3210,7 +3407,7 @@ function renderCmdUnits(forceRebuild=false){
       bPeek.onclick=e=>{e.stopPropagation();peekUnitId=u.id;peekBanner.style.display='flex';document.getElementById('peekLbl').textContent='👁️ Watching '+spec.n+' #'+u.id;cmdModal.style.display='none';paused=false;resetInputs()};
       const bRep=document.createElement('button');bRep.onclick=e=>{e.stopPropagation();repairUnit(u)};
       const bGo=document.createElement('button');bGo.textContent='Go';
-      bGo.onclick=e=>{e.stopPropagation();const t0=CITIES.find(c=>c.id==cmdTargetCityId);if(t0){u.targetCityId=t0.id;u.escortMe=false;u.workMode=false;u.followId=null;u.route=buildHighwayRoute(u.x,u.y,t0.cx,t0.cy);u.state='moving';syncUI();renderCmdUnits();drawCmdMap()}};
+      bGo.onclick=e=>{e.stopPropagation();const t0=CITIES.find(c=>c.id==cmdTargetCityId);if(t0){selectedStackUids=[u.id];moveSelectedStackToCity(t0)}};
       const bDis=document.createElement('button');bDis.textContent='✖';bDis.className='dis';bDis.title='Disband';
       bDis.onclick=e=>{e.stopPropagation();disbandUnit(u)};
       btns.append(bEsc,bWrk,bPeek,bRep,bGo,bDis);row.append(info,btns);ul.appendChild(row);
@@ -3304,11 +3501,14 @@ function drawCmdMap(){
   }
   drawFactionLabels(cmg,W0,H0,cmdCX,cmdCY,sc);
   if(mapFilters.bases)for(const mb of MIL_BASES){const bx=(mb.x-cmdCX)*sc+W0/2,by=(mb.y-cmdCY)*sc+H0/2;if(bx<-15||bx>W0+15||by<-15||by>H0+15)continue;cmg.fillStyle='#f59e0b';cmg.fillRect(bx-3,by-3,6,6)}
-  if(mapFilters.units){
-    for(const u of ARMY_UNITS){const ux=(u.x-cmdCX)*sc+W0/2,uy=(u.y-cmdCY)*sc+H0/2;
-      if(u.route&&u.route.length&&u.state=='moving'){cmg.strokeStyle='rgba(255,210,122,.75)';cmg.setLineDash([4,3]);cmg.lineWidth=1.6;cmg.beginPath();cmg.moveTo(ux,uy);for(const pt of u.route)cmg.lineTo((pt.x-cmdCX)*sc+W0/2,(pt.y-cmdCY)*sc+H0/2);cmg.stroke();cmg.setLineDash([])}
-      const spec=ARMY_CATALOG.find(a=>a.type==u.type);cmg.fillStyle=u.id==selectedCmdUnitId?'#1f4d32':'#101815';cmg.beginPath();cmg.arc(ux,uy,u.id==selectedCmdUnitId?10:8,0,7);cmg.fill();cmg.strokeStyle=u.id==selectedCmdUnitId?'#fff':u.escortMe?'#4ade80':'#ffd27a';cmg.lineWidth=u.id==selectedCmdUnitId?2.2:1.6;cmg.stroke();cmg.font='10px system-ui';cmg.fillStyle='#fff';cmg.fillText(spec?spec.ic:'•',ux,uy+3.5)}
-    for(const a of AI_ARMIES){if(a.isGarrison)continue;const ax=(a.x-cmdCX)*sc+W0/2,ay=(a.y-cmdCY)*sc+H0/2;cmg.fillStyle=a.col;cmg.beginPath();cmg.arc(ax,ay,5,0,7);cmg.fill();cmg.strokeStyle='#fff';cmg.lineWidth=1;cmg.stroke()}
+if(mapFilters.units){
+    const wStacks=buildMapStacks(ARMY_UNITS,sc);
+    for(const st of wStacks){
+      const ux=(st.x-wmCX)*sc+W0/2+st.ox,uy=(st.y-wmCY)*sc+H0/2+st.oy,tgt=CITIES.find(c=>c.id==st.lead.targetCityId);
+      if(tgt&&st.lead.state=='moving'){wmg.strokeStyle='rgba(74,222,128,.75)';wmg.setLineDash([5,3]);wmg.lineWidth=1.8;wmg.beginPath();wmg.moveTo(ux,uy);wmg.lineTo((tgt.cx-wmCX)*sc+W0/2,(tgt.cy-wmCY)*sc+H0/2);wmg.stroke();wmg.setLineDash([])}
+      drawCoNCounter(wmg,ux,uy,st.units,false,false,false);
+    }
+    for(const a of AI_ARMIES){if(a.isGarrison)continue;const ax=(a.x-wmCX)*sc+W0/2,ay=(a.y-wmCY)*sc+H0/2,n=NATIONS[a.nat];drawCoNCounter(wmg,ax,ay,[a],false,n&&n.dip=='war',n&&n.dip=='ally',a.col)}
   }
   const px=(P.x-cmdCX)*sc+W0/2,py=(P.y-cmdCY)*sc+H0/2;cmg.fillStyle='#3b82f6';cmg.beginPath();cmg.arc(px,py,5,0,7);cmg.fill();cmg.strokeStyle='#fff';cmg.lineWidth=1.5;cmg.stroke();cmg.textAlign='left';
 }
@@ -3865,25 +4065,46 @@ document.getElementById('cuPeekBtn').onclick=()=>{
   peekUnitId=u.id;peekBanner.style.display='flex';document.getElementById('peekLbl').textContent='👁️ Watching '+spec.n+' #'+u.id;
   cmdModal.style.display='none';paused=false;resetInputs();
 };
+document.querySelectorAll('#cmStackBar button[data-sc]').forEach(b=>b.onclick=()=>{
+  STACK_CAP=+b.dataset.sc;
+  document.querySelectorAll('#cmStackBar button[data-sc]').forEach(x=>x.classList.toggle('on',x==b));
+  sfx.pick();pushToast('Max Stack Size: '+(STACK_CAP>=99?'Unlimited':STACK_CAP),'#ffd27a');
+  renderCmdUnits(true);drawCmdMap();
+});
+document.getElementById('cmGroupBtn').onclick=groupNearbyUnits;
+document.getElementById('cmTapMoveBtn').onclick=()=>{
+  tapMoveMode=!tapMoveMode;const b=document.getElementById('cmTapMoveBtn');
+  b.textContent='🎯 Tap-Move: '+(tapMoveMode?'ON':'OFF');b.classList.toggle('on',tapMoveMode);
+};
+document.getElementById('unitStackModeBtn').onclick=()=>{
+  unitStackView=!unitStackView;const b=document.getElementById('unitStackModeBtn');
+  b.textContent=unitStackView?'📦 Stacks':'📋 Units';b.classList.toggle('on',unitStackView);
+  renderCmdUnits(true);
+};
+document.getElementById('cuSplitBtn').onclick=splitSelectedStack;
 document.getElementById('cuEscBtn').onclick=()=>{
-  const u=ARMY_UNITS.find(x=>x.id==selectedCmdUnitId);if(!u)return;
-  u.escortMe=!u.escortMe;if(u.escortMe){u.followId=null;u.holdX=u.x;u.holdY=u.y}
-  syncUI();renderCmdUnits();updateCmdUnitSelBar();drawCmdMap();
+  const grp=ARMY_UNITS.filter(x=>selectedStackUids.includes(x.id));if(!grp.length)return;
+  const on=!grp.every(x=>x.escortMe);
+  for(const u of grp){u.escortMe=on;if(on){u.followId=null;u.holdX=u.x;u.holdY=u.y}}
+  syncUI();renderCmdUnits(true);updateCmdUnitSelBar();drawCmdMap();
 };
 document.getElementById('cuWorkBtn').onclick=()=>{
-  const u=ARMY_UNITS.find(x=>x.id==selectedCmdUnitId);if(!u||u.type!='infantry')return;
-  u.workMode=!u.workMode;u.tar=null;renderCmdUnits();updateCmdUnitSelBar();
+  const grp=ARMY_UNITS.filter(x=>selectedStackUids.includes(x.id)&&x.type=='infantry');if(!grp.length)return;
+  const on=!grp.some(x=>x.workMode);for(const u of grp){u.workMode=on;u.tar=null}
+  renderCmdUnits(true);updateCmdUnitSelBar();
 };
 document.getElementById('cuDraftBtn').onclick=()=>{
   const u=ARMY_UNITS.find(x=>x.id==selectedCmdUnitId);if(!u)return;
   if(draftSoldierToSquad(u)){refreshCmdStats();renderCmdUnits(true);updateCmdUnitSelBar();drawCmdMap()}
 };
 document.getElementById('cuGoBtn').onclick=()=>{
-  const u=ARMY_UNITS.find(x=>x.id==selectedCmdUnitId),t0=CITIES.find(c=>c.id==cmdTargetCityId);if(!u||!t0)return;
-  u.targetCityId=t0.id;u.escortMe=false;u.workMode=false;u.followId=null;u.route=buildHighwayRoute(u.x,u.y,t0.cx,t0.cy);u.state='moving';
-  syncUI();renderCmdUnits();updateCmdUnitSelBar();drawCmdMap();
+  const t0=CITIES.find(c=>c.id==cmdTargetCityId);if(!t0||!selectedStackUids.length)return;
+  moveSelectedStackToCity(t0);
 };
-document.getElementById('cuRepBtn').onclick=()=>{const u=ARMY_UNITS.find(x=>x.id==selectedCmdUnitId);if(u)repairUnit(u)};
+document.getElementById('cuRepBtn').onclick=()=>{
+  const grp=ARMY_UNITS.filter(x=>selectedStackUids.includes(x.id));
+  for(const u of grp)repairUnit(u);
+};
 
 document.getElementById('cmRallyBtn').onclick=()=>{if(cmdTargetCityId!=null){rallyCityId=cmdTargetCityId;const c=CITIES.find(x=>x.id==rallyCityId);pushToast('🚩 Rally Point: '+(c?(c.customName||c.name):'?'),'#fbbf24');refreshCmdStats();drawCmdMap()}};
 document.getElementById('cmLaunchAll').onclick=launchOffensive;
@@ -3900,12 +4121,23 @@ cm.addEventListener('pointerup',e=>{
   if(!cmdDown.moved){
     const r=cm.getBoundingClientRect(),cx=(e.clientX-r.left)*(cm.width/r.width),cy=(e.clientY-r.top)*(cm.height/r.height);
     const wx=cmdCX+(cx-cm.width/2)/cmdZoom,wy=cmdCY+(cy-cm.height/2)/cmdZoom;
-    let hitU=null,bud=14/cmdZoom;
-    if(mapFilters.units)for(const u of ARMY_UNITS){const d=Math.hypot(u.x-wx,u.y-wy);if(d<bud){bud=d;hitU=u}}
-    if(hitU){selectedCmdUnitId=hitU.id;sfx.pick();updateCmdUnitSelBar();renderCmdUnits(true);drawCmdMap()}
-    else{
+    let hitSt=null,bsd=26;
+    if(mapFilters.units&&window._lastCmdStacks){
+      for(const st of window._lastCmdStacks){const d=Math.hypot(st._sx-cx,st._sy-cy);if(d<bsd){bsd=d;hitSt=st}}
+    }
+    if(hitSt){
+      selectedCmdUnitId=hitSt.lead.id;selectedStackUids=hitSt.units.map(u=>u.id);
+      sfx.pick();updateCmdUnitSelBar();renderCmdUnits(true);drawCmdMap();
+    }else{
       const hit=nearestCity(wx,wy);
-      if(hit){if(hit.cleared){cmdSpawnCityId=hit.id;renderCmdCityBuildings()}else cmdTargetCityId=hit.id;sfx.pick();refreshCmdStats();renderCmdUnits();drawCmdMap()}
+      if(hit){
+        if(tapMoveMode&&selectedStackUids.length){
+          cmdTargetCityId=hit.id;moveSelectedStackToCity(hit);
+        }else{
+          if(hit.cleared){cmdSpawnCityId=hit.id;renderCmdCityBuildings()}else cmdTargetCityId=hit.id;
+          sfx.pick();refreshCmdStats();renderCmdUnits();drawCmdMap();
+        }
+      }
     }
   }
   cmdDown=null;
