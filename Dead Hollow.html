@@ -555,7 +555,7 @@ button{font-family:inherit;cursor:pointer;color:#fff}
   </div>
 </div>
 
-<div id="end"><button id="rt">RETRY</button><button id="nw">NEW WORLD</button></div>
+<div id="end"><button id="rt">RESPAWN AT BASE</button><button id="nw">NEW WORLD</button></div>
 <div id="help"><span class="kb-tip">WASD move/drive · Hold Space fire · 1-5 hotbar · E sleep · G bomb · V drive any · Q siren · B build · O command · I bag · U squad · M map · H heal · F light</span><span class="touch-tip">Drag joy to move · Hold FIRE · Tap hotbar · In car: &#9664;/&#9654; + GAS/REV · Tap minimap</span></div>
 <script>
 const CITY_ZOMBIE_GOAL=150;
@@ -4008,7 +4008,7 @@ sirenBtn.addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();togg
 thwBtn.addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();throwBomb()});
 drvBtn.addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();toggleDrive()});
 swpBtn.addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();const list=['axe'];for(const w of['gun','shotgun','rifle','rpg'])if(countItem(P.inv,w)>0)list.push(w);P.wpn=list[(list.indexOf(P.wpn)+1)%list.length];syncUI()});
-document.getElementById('rt').addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();reset()});
+document.getElementById('rt').addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();respawnAtBase()});
 document.getElementById('nw').addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();reset(true)});
 const zoom=k=>ZM=Math.max(.5,Math.min(1.35,ZM*k));
 document.getElementById('zi').addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();zoom(1.15)});
@@ -4042,7 +4042,19 @@ const up=e=>{fireHeld=false;if(joy&&joy.id==e.pointerId){joy=null;jv={x:0,y:0,ma
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 
 setInterval(()=>{if(!over&&!paused)saveGame(true)},60000);
-
+function respawnAtBase(){
+  const hq=getUnitOriginCity()||(FACTION.cities.length?CITIES.find(c=>c.id==FACTION.cities[0]):null);
+  let rx,ry;
+  if(hq){rx=hq.cx+.5;ry=hq.cy+.5}
+  else{[rx,ry]=findStart()}
+  if(P.veh){P.veh.spd=0;P.veh=null}
+  P.x=rx;P.y=ry;P.z=fastZ(rx,ry);P.vx=0;P.vy=0;
+  P.hp=100;P.stam=100;P.temp=100;P.exh=false;P.fl=0;P.cd=0;dmgVignette=0;
+  RECRUITS.forEach((r,i)=>{r.inVeh=null;r.hp=100;r.x=rx+(i-1);r.y=ry+1});
+  Z=Z.filter(z=>Math.hypot(z.x-rx,z.y-ry)>25);
+  over=false;endBox.style.display='none';resetInputs();syncUI();saveGame(true);
+  sfx.heal();pushToast('🏥 Respawned at '+(hq?(hq.customName||hq.name):'Base')+' · Empire Intact!','#4ade80');
+}
 if(!loadGame())reset();
 let last=performance.now(),lastErr='';
 function loop(n){
