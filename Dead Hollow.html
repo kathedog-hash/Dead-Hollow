@@ -2268,15 +2268,15 @@ function update(dt){
   if(!paused){
     if(P.veh){
       const v=P.veh;v.flash=Math.max(0,(v.flash||0)-dt);
-      const depotSpd=countProvBuilding('depot')>0?1.12:1,topSpd=(v.type=='tank'?3.6:v.type=='truck_cargo'||v.type=='truck_troop'?4.5:5.8)*depotSpd;
+     const depotSpd=countProvBuilding('depot')>0?1.12:1,topSpd=(v.type=='tank'?5.6:v.type=='truck_cargo'||v.type=='truck_troop'?7.2:9.5)*depotSpd;
       P.stam=Math.min(100,P.stam+26*dt);P.run=false;
       const acc=((keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0))||((gasHeld?1:0)-(revHeld?1:0));
       const stInput=((keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0))||((stRightHeld?1:0)-(stLeftHeld?1:0));
-      v.steer+=(stInput*.40-v.steer)*Math.min(1,dt*5.5);
+      v.steer+=(stInput*.62-v.steer)*Math.min(1,dt*11);
       if((v.fuel??100)>0){
-        if(acc>0)v.spd+=acc*6.8*dt;else if(acc<0)v.spd+=acc*6.0*dt;else v.spd*=Math.pow(.18,dt);
-        v.spd=Math.max(-2.6,Math.min(topSpd,v.spd));
-        if(Math.abs(v.spd)>.18)v.ang+=v.steer*2.1*Math.min(1,Math.abs(v.spd)/2.6)*dt*(v.spd>=0?1:-1);
+        if(acc>0)v.spd+=acc*12.5*dt;else if(acc<0)v.spd+=acc*9.5*dt;else v.spd*=Math.pow(.18,dt);
+        v.spd=Math.max(-4.2,Math.min(topSpd,v.spd));
+        if(Math.abs(v.spd)>.12)v.ang+=v.steer*3.6*Math.min(1,Math.abs(v.spd)/1.4)*dt*(v.spd>=0?1:-1);
         v.fuel=Math.max(0,(v.fuel??100)-Math.abs(v.spd)*dt*.085);
       }else v.spd*=Math.pow(.15,dt);
       const mvx=Math.cos(v.ang)*v.spd*dt,mvy=Math.sin(v.ang)*v.spd*dt;
