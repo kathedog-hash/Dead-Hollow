@@ -761,7 +761,7 @@ let peekUnitId=null,fireHeld=false,cmdCX=2048,cmdCY=2048,cmdZoom=.35,cmdDown=nul
 let mapFilters={names:true,owned:true,wild:true,bases:true,units:true};
 let dipTick=10,sirenTimer=0,roadSpawnT=14,siegeTick=0;
 let SEED=+(new URLSearchParams(location.search).get('seed'))||Math.floor(Math.random()*1e6);
-const REG=128,GRID=32,WORLD=REG*GRID;
+const REG=128,GRID=64,WORLD=REG*GRID;
 let TC=new Map(),NBC={},RDC={},MOD={},APTS={},BBOX={},TL=[],EXPLORED={},CITIES=[],NATIONS=[],CHESTS={};
 const CITY_GRID_128=new Int16Array(128*128);
 let worldCacheCold=null,worldTerrainCacheCold=null,worldOwnerDirty=true;
@@ -810,7 +810,7 @@ function buildWorldCities(){
   for(const[rx,ry]of cells){
     if(picked.some(([px,py])=>Math.hypot(px-rx,py-ry)<2.2))continue;
     picked.push([rx,ry]);
-    if(picked.length>=220)break;
+    if(picked.length>=600)break;
   }
 
   const usedNames=new Set();
@@ -904,13 +904,13 @@ function buildWorldCities(){
   }
 
   const vTypes=['tank','humvee','swat','truck_cargo'];
-  for(let i=0;i<CITIES.length;i+=5){
+  for(let i=0;i<CITIES.length;i+=8){
     const c=CITIES[i],bx=c.cx+58,by=c.cy;
     if(bx<WORLD-120&&by<WORLD-120)MIL_BASES.push({id:'mb_'+i,x:bx,y:by,vType:vTypes[i%vTypes.length],spawned:false,name:'Outpost '+(MIL_BASES.length+1)});
   }
 
   for(let gy=0;gy<128;gy++)for(let gx=0;gx<128;gx++){
-    CITY_GRID_128[gy*128+gx]=nearestCity(gx*32+16,gy*32+16).id;
+   CITY_GRID_128[gy*128+gx]=nearestCity(gx*64+32,gy*64+32).id;
   }
 }
 
@@ -929,7 +929,7 @@ function mapColor(x,y,cold){
   if(x<0||x>=WORLD||y<0||y>=WORLD)return'#163f63';
   const cd=coastDist(x,y);
   if(cd<54)return'#1b4c76';if(cd<74)return cold?'#4b7ca1':'#255d94';if(cd<89)return cold?'#cfd8db':'#b8aa7c';
-  const key=(x+4096)*8192+y+4096,mod=MOD[key];
+ const key=(x+4096)*16384+y+4096,mod=MOD[key];
   if(mod){if(mod.o=='W'||mod.o=='#'||mod.o=='D')return'#cfc7b8';if(mod.t=='f')return'#9a7a58'}
   const rx=Math.floor(x/REG),ry=Math.floor(y/REG),nb=getNb(rx,ry);
   if(nb&&x>=nb.x0-2&&x<=nb.x1+2&&y>=nb.y0-2&&y<=nb.y1+2){
@@ -971,7 +971,7 @@ function getFloorPlan(b){
 const SOLID={'#':1,B:1,T:1,C:1,W:1,K:1,KE:1,R:1,CHEST:1,SB:1};
 function T(x,y){
   if(x<0||x>=WORLD||y<0||y>=WORLD)return{t:'w',H:0,o:'',deep:true,top:'#1b4c76',side:'#1b4c76',x,y,rh:0,wm:0,fm:0};
-  const key=(x+4096)*8192+y+4096;let c=TC.get(key);if(c)return c;
+  const key=(x+4096)*16384+y+4096;let c=TC.get(key);if(c)return c;
   if(TC.size>34000){let cnt=0;for(const k of TC.keys()){TC.delete(k);if(++cnt>=6000)break}}
   const cd=coastDist(x,y),e=elev(x,y),lk=lakeMask(x,y),n=vn(x*.7,y*.7);
   let t='g',H=2,o='',inCity=false,path=false,rd='',litr=0,hid='',wcol='',rcol='',rz=0,win=false,lit=false,rmKey='',deep=false;
@@ -1213,7 +1213,7 @@ function buildHighwayRoute(x1,y1,x2,y2){
   pts.push({x:x2,y:y2});return pts;
 }
 
-function lightNow(){return Math.max(.015,Math.min(1,.5+.65*Math.cos(((12+t/DAY*24)%24-13)/24*6.283)))}
+function lightNow(){returnMath.max(.035,,Math.min(1,.5+.65*Math.cos(((12+t/DAY*24)%24-13)/24*6.283)))}
 function findStart(){const mx=Math.floor(WORLD/2),my=Math.floor(WORLD/2);for(let r=0;r<120;r++)for(let a=-r;a<=r;a++)for(const[dx,dy]of[[a,-r],[a,r],[-r,a],[r,a]]){const c=T(mx+dx,my+dy);if(c.t=='g'&&!c.o&&!c.hid)return[mx+dx+.5,my+dy+.5]}return[mx+.5,my+.5]}
 
 const keys={};let joy=null,jv={x:0,y:0,mag:0};
@@ -2391,9 +2391,9 @@ function facing(){let tx=Math.floor(P.x+P.fx*1.1),ty=Math.floor(P.y+P.fy*1.1);if
 function patchMinimapTile(wx,wy){
   const sz=MM_SCALES[mmZoom],px=72+(wx-mmAX)*sz,py=72+(wy-mmAY)*sz;
   if(px>=0&&px<144&&py>=0&&py<144){mmBg.fillStyle=mapColor(wx,wy,isColdNow());mmBg.fillRect(px,py,sz+.8,sz+.8)}
-  if(worldTerrainCacheCold!==null){const col=mapColor(wx,wy,worldTerrainCacheCold),gx=Math.floor(wx/8),gy=Math.floor(wy/8);wtcBg.fillStyle=col;wtcBg.fillRect(gx,gy,1,1);wmcBg.fillStyle=col;wmcBg.fillRect(gx,gy,1,1)}
+  if(worldTerrainCacheCold!==null){const col=mapColor(wx,wy,worldTerrainCacheCold),gx=Math.floor(wx/16),gy=Math.floor(wy/16);wtcBg.fillStyle=col;wtcBg.fillRect(gx,gy,1,1);wmcBg.fillStyle=col;wmcBg.fillRect(gx,gy,1,1)}
 }
-function setMod(c,m){Object.assign(c,m);const k=(c.x+4096)*8192+c.y+4096;MOD[k]=Object.assign(MOD[k]||{},m);c.wm=-1;c.fm=-1;for(const[dx,dy]of[[-1,0],[1,0],[0,-1],[0,1]]){const nb=TC.get((c.x+dx+4096)*8192+c.y+dy+4096);if(nb){nb.wm=-1;nb.fm=-1}}CH.delete(Math.floor(c.x/CHS)+','+Math.floor(c.y/CHS));CH.delete(Math.floor(c.x/CHS)+','+Math.floor(c.y/CHS)+'_w');patchMinimapTile(c.x,c.y)}
+function setMod(c,m){Object.assign(c,m);const k=(c.x+4096)*16384+c.y+4096;MOD[k]=Object.assign(MOD[k]||{},m);c.wm=-1;c.fm=-1;for(const[dx,dy]of[[-1,0],[1,0],[0,-1],[0,1]]){const nb=TC.get((c.x+dx+4096)*16384+c.y+dy+4096);if(nb){nb.wm=-1;nb.fm=-1}}CH.delete(Math.floor(c.x/CHS)+','+Math.floor(c.y/CHS));CH.delete(Math.floor(c.x/CHS)+','+Math.floor(c.y/CHS)+'_w');patchMinimapTile(c.x,c.y)}
 function free(c){return !c.o&&!c.tc&&!c.deep&&!(Math.floor(P.x)==c.x&&Math.floor(P.y)==c.y)&&!Z.some(z=>Math.floor(z.x)==c.x&&Math.floor(z.y)==c.y)}
 function houseOrigin(){const px=Math.floor(P.x+P.fx*4.3),py=Math.floor(P.y+P.fy*4.3);return{hx:px-3,hy:py-3}}
 function canPlaceHouse(hx,hy){for(let dy=0;dy<7;dy++)for(let dx=0;dx<7;dx++){const c=T(hx+dx,hy+dy);if(c.o||c.t=='w'||(Math.floor(P.x)==hx+dx&&Math.floor(P.y)==hy+dy))return false}return true}
@@ -2790,7 +2790,7 @@ function bakeMinimapBuffer(){
     const wx=mmAX+dx,wy=mmAY+dy,px=72+dx*sz,py=72+dy*sz,pw=sz*step+.9;
     mmBg.fillStyle=mapColor(wx,wy,cold);mmBg.fillRect(px,py,pw,pw);
     if(wx>=0&&wx<WORLD&&wy>=0&&wy<WORLD&&coastDist(wx,wy)>=74){
-      const cid=CITY_GRID_128[Math.min(127,Math.max(0,wy>>5))*128+Math.min(127,Math.max(0,wx>>5))],c0=CITIES[cid];
+      const cid=CITY_GRID_128[Math.min(127,Math.max(0,wy>>6))*128+Math.min(127,Math.max(0,wx>>6))],c0=CITIES[cid];
       if(c0){mmBg.globalAlpha=.22;mmBg.fillStyle=c0.cleared?FACTION.col:NATIONS[c0.nat].col;mmBg.fillRect(px,py,pw,pw);mmBg.globalAlpha=1}
     }
   }
@@ -2812,13 +2812,13 @@ function bakeWorldMapCache(){
   const cold=isColdNow();
   if(worldTerrainCacheCold!==cold){
     wtcBg.fillStyle='#133552';wtcBg.fillRect(0,0,512,512);
-    for(let py=0;py<512;py++)for(let px=0;px<512;px++){wtcBg.fillStyle=mapColor(px*8,py*8,cold);wtcBg.fillRect(px,py,1,1)}
+    for(let py=0;py<512;py++)for(let px=0;px<512;px++){wtcBg.fillStyle=mapColor(px*16,py*16,cold);wtcBg.fillRect(px,py,1,1)}
     worldTerrainCacheCold=cold;worldOwnerDirty=true;
   }
   if(worldOwnerDirty){
     wocBg.clearRect(0,0,128,128);
     for(let gy=0;gy<128;gy++)for(let gx=0;gx<128;gx++){
-      const wx=gx*32+16,wy=gy*32+16;if(coastDist(wx,wy)<74)continue;
+      const wx=gx*64+32,wy=gy*64+32;if(coastDist(wx,wy)<74)continue;
       const c0=CITIES[CITY_GRID_128[gy*128+gx]];if(!c0)continue;
       wocBg.globalAlpha=.28;wocBg.fillStyle=c0.cleared?FACTION.col:NATIONS[c0.nat].col;wocBg.fillRect(gx,gy,1,1);wocBg.globalAlpha=1;
       const cR=gx<127?CITIES[CITY_GRID_128[gy*128+gx+1]]:null,cD=gy<127?CITIES[CITY_GRID_128[(gy+1)*128+gx]]:null;
@@ -2838,7 +2838,7 @@ function renderWorldMapBuffer(){
     if(x<0||x>=WORLD||y<0||y>=WORLD)continue;const sxp=(x-wmCX)*sc+W0/2,syp=(y-wmCY)*sc+H0/2,pw=sc*step+.8;
     wmBg.fillStyle=mapColor(x,y,cold);wmBg.fillRect(sxp,syp,pw,pw);
     if((x&3)==0&&(y&3)==0&&coastDist(x,y)>=74){
-      const c0=CITIES[CITY_GRID_128[Math.min(127,y>>5)*128+Math.min(127,x>>5)]];
+      const c0=CITIES[CITY_GRID_128[Math.min(127,y>>6)*128+Math.min(127,x>>6)]];
       if(c0){wmBg.globalAlpha=.18;wmBg.fillStyle=c0.cleared?FACTION.col:NATIONS[c0.nat].col;wmBg.fillRect(sxp,syp,pw*4,pw*4);wmBg.globalAlpha=1}
     }
   }
