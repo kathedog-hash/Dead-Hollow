@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Dead Hollow: Total War v2.5</title>
+<title>Dead Hollow: Total War v2.6</title>
 <style>
 :root{--bg:#0e1210;--fg:#e8efe8}
 *{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;box-sizing:border-box}
@@ -113,7 +113,6 @@ button{font-family:inherit;cursor:pointer;color:#fff}
 .fltRow button.on{opacity:1;border-color:#89e0a6;background:#244530}
 #wmapPanel{max-width:95vw;width:760px;display:flex;flex-direction:column;gap:6px;overflow:hidden}
 #wmap{width:100%;height:60vh;border-radius:10px;border:1px solid #fff4;background:#091c2c;display:block;touch-action:none}
-/* Upgraded Split-Pane / Sticky High Command Layout (War Map stays visible while scrolling units!) */
 #cmdPanel{max-width:98vw;width:1040px;background:#101513;border-color:#ffd27a66;display:flex;flex-direction:column;gap:6px;height:94vh;max-height:94vh;overflow:hidden}
 .cmdstats{display:flex;gap:8px;flex-wrap:wrap;font-size:11px;background:#0a0f0d;border:1px solid #fff2;border-radius:10px;padding:6px 10px;align-items:center;flex-shrink:0}
 .cmdstats b{color:#ffd27a}
@@ -185,20 +184,15 @@ button{font-family:inherit;cursor:pointer;color:#fff}
 <body>
 <canvas id="c"></canvas>
 
-<!-- Live City Siege Bar -->
 <div id="siegeBar">
   <div class="stitle" id="siegeTitle">CITY SIEGE · 0 / 150</div>
   <div class="sprog"><div class="sfill" id="siegeFill"></div></div>
   <div class="smeta" id="siegeMeta">Horde Active</div>
 </div>
 
-<!-- Camera Peek Banner -->
 <div id="peekBanner"><span id="peekLbl">👁️ Spectating Frontline</span><button id="stopPeekBtn">Back to Me</button></div>
-
-<!-- Corner Toast Feed -->
 <div id="toasts"></div>
 
-<!-- On-Screen Escort & Squad Command Pill -->
 <div id="escortBar">
   <span>Soldiers:</span>
   <button data-eo="follow" class="on">Follow</button>
@@ -270,7 +264,6 @@ button{font-family:inherit;cursor:pointer;color:#fff}
   <div id="mzoom"><button id="mzo">&minus;</button><span id="mzl">1x</span><button id="mzi">+</button></div>
 </div>
 
-<!-- High Command Modal (Sticky Split-Pane War Map!) -->
 <div id="cmdModal" class="modal">
   <div class="panel" id="cmdPanel">
     <h2>🎖️ High Command · Total War
@@ -390,7 +383,6 @@ button{font-family:inherit;cursor:pointer;color:#fff}
   </div>
 </div>
 
-<!-- Liberation & Faction Naming Modal -->
 <div id="libModal" class="modal" style="z-index:30">
   <div class="panel" style="max-width:440px;text-align:center">
     <h2 style="justify-content:center;color:#4ade80" id="libTitle">🏆 PROVINCE LIBERATED!</h2>
@@ -406,7 +398,6 @@ button{font-family:inherit;cursor:pointer;color:#fff}
   </div>
 </div>
 
-<!-- Confirmation Dialog Modal -->
 <div id="confirmModal" class="modal" style="z-index:40">
   <div class="panel" style="max-width:360px;text-align:center">
     <h2 style="justify-content:center;color:#fbbf24" id="confTitle">Confirm Action</h2>
@@ -418,7 +409,6 @@ button{font-family:inherit;cursor:pointer;color:#fff}
   </div>
 </div>
 
-<!-- Storage Chest Modal -->
 <div id="chestModal" class="modal">
   <div class="panel">
     <h2>Storage Chest <span style="display:flex;gap:5px"><button class="cls" id="chestDumpBtn" style="background:#244530">Store Mats</button><button class="cls" id="clsChest">Done</button></span></h2>
@@ -429,7 +419,6 @@ button{font-family:inherit;cursor:pointer;color:#fff}
   </div>
 </div>
 
-<!-- Settings Modal -->
 <div id="setModal" class="modal">
   <div class="panel">
     <h2>Settings &amp; Saves <button class="cls" id="clsSet">Done</button></h2>
@@ -467,7 +456,6 @@ button{font-family:inherit;cursor:pointer;color:#fff}
   </div>
 </div>
 
-<!-- Revamped Backpack Modal -->
 <div id="bagModal" class="modal">
   <div class="panel">
     <h2>Backpack &amp; Workshop
@@ -512,7 +500,6 @@ button{font-family:inherit;cursor:pointer;color:#fff}
   </div>
 </div>
 
-<!-- Squad & Soldier Workers Modal -->
 <div id="sqdModal" class="modal">
   <div class="panel">
     <h2>Personal Squad (Drafted Soldiers · Max 3) <button class="cls" id="clsSqd">Close</button></h2>
@@ -527,10 +514,9 @@ button{font-family:inherit;cursor:pointer;color:#fff}
   </div>
 </div>
 
-<!-- World Map Modal -->
 <div id="mapModal" class="modal">
   <div class="panel" id="wmapPanel">
-    <h2>World Map · Spaced Cities · 24 Nations <button class="cls" id="clsMap">Close</button></h2>
+    <h2>World Map · Mega World (8192×8192) · 24 Nations <button class="cls" id="clsMap">Close</button></h2>
     <div class="fltRow" id="wmFilters">
       <button data-f="names" class="on">Factions</button>
       <button data-f="owned" class="on">Owned</button>
@@ -745,7 +731,7 @@ const PROV_BUILDINGS=[
   {id:'bunker',n:'Checkpoints',ic:'🛡️',cost:200,desc:'Sandbag ring & guards'}
 ];
 
-// ---------- Calendar & World Constants ----------
+// ---------- Calendar & 8192x8192 World Constants ----------
 const MONTHS=[['Jan',31],['Feb',28],['Mar',31],['Apr',30],['May',31],['Jun',30],['Jul',31],['Aug',31],['Sep',30],['Oct',31],['Nov',30],['Dec',31]];
 const DAY=160;
 function getDateInfo(){let d=Math.floor((181+t/5)%365),m=0;while(m<11&&d>=MONTHS[m][1]){d-=MONTHS[m][1];m++}return{m,mName:MONTHS[m][0],day:d+1,cold:(m>=10||m<=2)}}
@@ -757,11 +743,11 @@ let LOCKED_ITEMS={axe:true,gun:true,shotgun:true,rifle:true,rpg:true};
 let ARMY_UNITS=[],AI_ARMIES=[],AIR_EVENTS=[],MIL_BASES=[],ROAD_UNITS=[],WAR_LOG=[],NEXT_UNIT_ID=1;
 let cmdTargetCityId=null,cmdSpawnCityId=null,rallyCityId=null,selectedCmdUnitId=null,cmdCamoChoice='green',sellMode=false,mktTab='sell',bagCat='all',liveWarView=false;
 let escortOrder='follow',unitFilter='all',dmgVignette=0;
-let peekUnitId=null,fireHeld=false,cmdCX=2048,cmdCY=2048,cmdZoom=.35,cmdDown=null,cmdBufCold=null,cmdLiveTick=0;
+let peekUnitId=null,fireHeld=false,cmdCX=4096,cmdCY=4096,cmdZoom=.30,cmdDown=null,cmdBufCold=null,cmdLiveTick=0;
 let mapFilters={names:true,owned:true,wild:true,bases:true,units:true};
 let dipTick=10,sirenTimer=0,roadSpawnT=14,siegeTick=0;
 let SEED=+(new URLSearchParams(location.search).get('seed'))||Math.floor(Math.random()*1e6);
-const REG=128,GRID=64,WORLD=REG*GRID;
+const REG=128,GRID=64,WORLD=REG*GRID; // 8192 x 8192 Mega World!
 let TC=new Map(),NBC={},RDC={},MOD={},APTS={},BBOX={},TL=[],EXPLORED={},CITIES=[],NATIONS=[],CHESTS={};
 const CITY_GRID_128=new Int16Array(128*128);
 let worldCacheCold=null,worldTerrainCacheCold=null,worldOwnerDirty=true;
@@ -805,11 +791,14 @@ function buildWorldCities(){
   const cells=[];
   for(let ry=1;ry<GRID-1;ry++)for(let rx=1;rx<GRID-1;rx++)cells.push([rx,ry]);
   for(let i=cells.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[cells[i],cells[j]]=[cells[j],cells[i]]}
-  // Spaced-out wide cities (~280+ tiles apart so there are deep woods between cities!)
-  const picked=[];
+  // Instant O(1) occupied grid: spaces up to 600 wide cities 280+ tiles apart!
+  const occ=new Uint8Array(GRID*GRID),picked=[];
   for(const[rx,ry]of cells){
-    if(picked.some(([px,py])=>Math.hypot(px-rx,py-ry)<2.2))continue;
+    if(occ[ry*GRID+rx])continue;
     picked.push([rx,ry]);
+    for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
+      if(dx*dx+dy*dy<5){const nx=rx+dx,ny=ry+dy;if(nx>=0&&nx<GRID&&ny>=0&&ny<GRID)occ[ny*GRID+nx]=1}
+    }
     if(picked.length>=600)break;
   }
 
@@ -822,7 +811,7 @@ function buildWorldCities(){
       const n=((id*173+tr*37+SEED)%480+480)%480,cand=TPRE[n%24]+TSUF[Math.floor(n/24)%20];
       if(!usedNames.has(cand)){name=cand;usedNames.add(cand);break}
     }
-    if(!name)name='City '+id;
+    if(!name)name='Town '+id;
     const houses=[],roads=[],sws=[];
     roads.push(
       {x0:cx-51,x1:cx+51,y0:cy-2,y1:cy+2,ax:'x'},
@@ -873,7 +862,7 @@ function buildWorldCities(){
     if(!c.isCap){
       let bi=0,bd=1e12;
       for(let i=0;i<caps.length;i++){
-        const d=Math.hypot(c.cx-caps[i].cx,c.cy-caps[i].cy)+(hash(c.id*7,i*13)-.5)*110;
+        const d=Math.hypot(c.cx-caps[i].cx,c.cy-caps[i].cy)+(hash(c.id*7,i*13)-.5)*180;
         if(d<bd){bd=d;bi=i}
       }
       c.nat=bi;
@@ -910,7 +899,7 @@ function buildWorldCities(){
   }
 
   for(let gy=0;gy<128;gy++)for(let gx=0;gx<128;gx++){
-   CITY_GRID_128[gy*128+gx]=nearestCity(gx*64+32,gy*64+32).id;
+    CITY_GRID_128[gy*128+gx]=nearestCity(gx*64+32,gy*64+32).id;
   }
 }
 
@@ -929,7 +918,7 @@ function mapColor(x,y,cold){
   if(x<0||x>=WORLD||y<0||y>=WORLD)return'#163f63';
   const cd=coastDist(x,y);
   if(cd<54)return'#1b4c76';if(cd<74)return cold?'#4b7ca1':'#255d94';if(cd<89)return cold?'#cfd8db':'#b8aa7c';
- const key=(x+4096)*16384+y+4096,mod=MOD[key];
+  const key=(x+4096)*16384+y+4096,mod=MOD[key];
   if(mod){if(mod.o=='W'||mod.o=='#'||mod.o=='D')return'#cfc7b8';if(mod.t=='f')return'#9a7a58'}
   const rx=Math.floor(x/REG),ry=Math.floor(y/REG),nb=getNb(rx,ry);
   if(nb&&x>=nb.x0-2&&x<=nb.x1+2&&y>=nb.y0-2&&y<=nb.y1+2){
@@ -1137,7 +1126,7 @@ let bMat='w',bPiece='house',bldOn=false,paused=false,WP=null,lastStep=0,zGroanT=
 let rainOn=false,rainTimer=45+Math.random()*75,visitedSupplyCities=new Set();
 let mmAX=0,mmAY=0,mmDirty=true,mmOverlayT=0;
 const MM_SCALES=[1.2,2,3,4],MM_LABELS=['0.6x','1x','1.5x','2x'];let mmZoom=1;
-let wmCX=2048,wmCY=2048,wmZoom=.5,wmDown=null,wmBufState=null;
+let wmCX=4096,wmCY=4096,wmZoom=.35,wmDown=null,wmBufState=null;
 let gasHeld=false,revHeld=false,stLeftHeld=false,stRightHeld=false;
 
 // Merged Toast Feed
@@ -1193,12 +1182,13 @@ function getSellPrice(id){
 function getBuyPrice(base,id){const cold=isColdNow(),atWar=NATIONS.some(n=>n.dip=='war');let m=1;if(cold&&(id=='gas'||id=='food'))m*=1.25;if(atWar&&(id=='metal'||id=='ammo'))m*=1.15;return Math.round(base*m)}
 function getRank(u){return u.kills>=30?{lv:2,lbl:'★★ Elite',m:1.45}:u.kills>=10?{lv:1,lbl:'★ Vet',m:1.2}:{lv:0,lbl:'Rct',m:1}}
 
+// Follows Actual L-Shaped Asphalt Highways Around City Buildings
 function buildHighwayRoute(x1,y1,x2,y2){
   const pts=[],endC=nearestCity(x2,y2);let cur=nearestCity(x1,y1),hops=0;
   if(!cur||!endC||cur.id==endC.id)return[{x:x2,y:y2}];
   if(Math.hypot(x1-cur.cx,y1-cur.cy)>8)pts.push({x:cur.cx,y:cur.cy});
   const seen=new Set();
-  while(cur&&cur.id!=endC.id&&hops<20){
+  while(cur&&cur.id!=endC.id&&hops<24){
     seen.add(cur.id);let best=null,bd=1e12;
     for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
       if(!dx&&!dy)continue;const n=NBC[(cur.rx+dx)+','+(cur.ry+dy)];if(!n||seen.has(n.id))continue;
@@ -1213,7 +1203,7 @@ function buildHighwayRoute(x1,y1,x2,y2){
   pts.push({x:x2,y:y2});return pts;
 }
 
-function lightNow(){returnMath.max(.035,,Math.min(1,.5+.65*Math.cos(((12+t/DAY*24)%24-13)/24*6.283)))}
+function lightNow(){return Math.max(.015,Math.min(1,.5+.65*Math.cos(((12+t/DAY*24)%24-13)/24*6.283)))}
 function findStart(){const mx=Math.floor(WORLD/2),my=Math.floor(WORLD/2);for(let r=0;r<120;r++)for(let a=-r;a<=r;a++)for(const[dx,dy]of[[a,-r],[a,r],[-r,a],[r,a]]){const c=T(mx+dx,my+dy);if(c.t=='g'&&!c.o&&!c.hid)return[mx+dx+.5,my+dy+.5]}return[mx+.5,my+.5]}
 
 const keys={};let joy=null,jv={x:0,y:0,mag:0};
@@ -1313,10 +1303,10 @@ function spawnShellCasing(x,y,ang){
   CASINGS.push({x,y,z:22,vx:Math.cos(side)*(1.8+Math.random()*.8),vy:Math.sin(side)*(1.8+Math.random()*.8),vz:22+Math.random()*12,t:.9});
 }
 
-// ---------- Persistence ----------
+// ---------- Persistence (With World-Size Compatibility Guard) ----------
 function serializeSaveData(){
   return{
-    seed:SEED,t,kills,money:MONEY,
+    world:WORLD,seed:SEED,t,kills,money:MONEY,
     camo:PLAYER_CAMO,sqCamo:SQUAD_CAMO,unlockedCamos:UNLOCKED_CAMOS,locks:LOCKED_ITEMS,
     faction:FACTION,nextUid:NEXT_UNIT_ID,rallyCityId,escortOrder,
     natDip:NATIONS.map(n=>({id:n.id,dip:n.dip,vassal:!!n.vassal,warned:!!n.warned})),
@@ -1334,6 +1324,7 @@ function serializeSaveData(){
   };
 }
 function applySaveData(d){
+  if(!d||d.world!==WORLD)return false;
   SEED=d.seed;t=d.t||0;kills=d.kills||0;MONEY=typeof d.money=='number'?d.money:300;
   PLAYER_CAMO=d.camo&&CAMO_SUITS[d.camo]?d.camo:'green';SQUAD_CAMO=d.sqCamo&&CAMO_SUITS[d.sqCamo]?d.sqCamo:'green';
   UNLOCKED_CAMOS=d.unlockedCamos||{green:true};
@@ -1352,7 +1343,7 @@ function applySaveData(d){
   P={x:WORLD/2,y:WORLD/2,z:20,hp:100,arm:0,stam:100,temp:100,exh:false,vx:0,vy:0,fx:1,fy:1,formAng:0,idleT:0,cd:0,sw:0,walk:0,fl:0,wpn:'axe',veh:null,swim:false,run:false,inv:[]};
   if(d.p)Object.assign(P,d.p);P.z=tileAt(P.x,P.y).H*U;
   VEH=(d.veh&&d.veh.length)?d.veh.map(v=>Object.assign({spd:0,steer:0,type:'humvee',col:'#c4b596',turAng:v.ang||0,hp:240,mhp:240,siren:false,inv:[],trunkMax:14},v)):[{id:'humvee0',type:'humvee',x:P.x+2.6,y:P.y+1.4,ang:0.3,turAng:0.3,spd:0,steer:0,fuel:100,maxFuel:100,hp:240,mhp:240,col:'#c4b596',siren:false,inv:[{id:'gas',qty:1},{id:'band',qty:1},{id:'food',qty:1}],trunkMax:14}];
-  ARMY_UNITS=(d.army||[]).map(u=>Object.assign({cd:0,simT:0,scanT:0,workT:0,flash:0,spd:0,steer:0,route:[],inv:[],trunkMax:10,turAng:u.ang||0,fuel:100,maxFuel:100,siren:false,escortMe:false,workMode:false,dodgeT:0,dodgeSign:1,tar:null,sweepX:0,sweepY:0,sweepT:0,holdX:u.x,holdY:u.y,nz:null,nAI:false},u));
+  ARMY_UNITS=(d.army||[]).map(u=>Object.assign({cd:0,simT:0,scanT:0,workT:0,flash:0,spd:0,steer:0,route:[],inv:[],trunkMax:10,turAng:u.ang||0,fuel:100,maxFuel:100,siren:false,escortMe:false,workMode:false,dodgeSign:1,tar:null,sweepX:0,sweepY:0,sweepT:0,holdX:u.x,holdY:u.y,nz:null,nAI:false},u));
   AI_ARMIES=(d.aiArmy||[]).map(a=>Object.assign({cd:0,simT:0,scanT:0,flash:0,dodgeSign:1,nz:null},a));
   RECRUITS=(d.recruits||[]).map(r=>Object.assign({fx:0,fy:1,walk:0,cd:0,workT:0,scanT:0,losT:0,flash:0,status:'Stand By',tar:null,inVeh:null,nz:null,nAI:false,recruited:true},r));
   Z=[];DROPS=[];PARTS=[];FLOATS=[];BULS=[];CASINGS=[];FIRES=[];TRACKS=[];THROWS=[];TRACERS=[];ROCKETS=[];AIR_EVENTS=[];ROAD_UNITS=[];WEATHER=[];peekUnitId=null;dmgVignette=0;
@@ -1360,12 +1351,12 @@ function applySaveData(d){
   mmAX=Math.floor(P.x);mmAY=Math.floor(P.y);mmDirty=true;worldCacheCold=null;worldTerrainCacheCold=null;worldOwnerDirty=true;cmdBufCold=null;LAST_COLD=isColdNow();
   endBox.style.display='none';peekBanner.style.display='none';
   document.querySelectorAll('#escortBar button').forEach(b=>b.classList.toggle('on',b.dataset.eo==escortOrder));
-  syncUI();bakeMinimapBuffer();
+  syncUI();bakeMinimapBuffer();return true;
 }
 function saveGame(silent=false){try{localStorage.setItem(saveKey(),JSON.stringify(serializeSaveData()));if(!silent)pushToast('💾 Saved to Slot '+CFG.slot,'#4ade80')}catch(e){}}
-function loadGame(){try{const raw=localStorage.getItem(saveKey())||(CFG.slot==1?localStorage.getItem('dh_savegame'):null);if(!raw)return false;applySaveData(JSON.parse(raw));pushToast('📂 Loaded Slot '+CFG.slot,'#60a5fa');return true}catch(e){return false}}
+function loadGame(){try{const raw=localStorage.getItem(saveKey());if(!raw)return false;return applySaveData(JSON.parse(raw))&&(pushToast('📂 Loaded Slot '+CFG.slot,'#60a5fa'),true)}catch(e){return false}}
 function exportSaveCode(){try{const code=btoa(unescape(encodeURIComponent(JSON.stringify(serializeSaveData()))));prompt('Copy your backup Save Code:',code)}catch(e){pushToast('Export failed','#ef4444')}}
-function importSaveCode(){const code=prompt('Paste a Save Code:');if(!code)return;try{applySaveData(JSON.parse(decodeURIComponent(escape(atob(code.trim())))));saveGame(true);pushToast('✅ Save imported!','#4ade80')}catch(e){pushToast('Invalid Save Code','#ff8a80')}}
+function importSaveCode(){const code=prompt('Paste a Save Code:');if(!code)return;try{if(!applySaveData(JSON.parse(decodeURIComponent(escape(atob(code.trim())))))){pushToast('Save is from an older map size!','#ff8a80');return}saveGame(true);pushToast('✅ Save imported!','#4ade80')}catch(e){pushToast('Invalid Save Code','#ff8a80')}}
 
 // ---------- Full Reset Routine ----------
 function reset(newWorld=false){
@@ -1386,7 +1377,7 @@ function reset(newWorld=false){
   for(let i=0;i<40;i++)WEATHER.push({x:Math.random()*1000,y:Math.random()*600,v:1+Math.random()*.45});
   for(let i=0;i<18;i++){const ang=Math.random()*6.28,dist=20+Math.random()*25;spawnZombieAt(x+Math.cos(ang)*dist,y+Math.sin(ang)*dist)}
   spawnRoadArmyUnit(x+14,y+10,'infantry');
-  logWar('High Command online. Rival nations patrol cities — clear '+CITY_ZOMBIE_GOAL+' zombies to claim!','#4ade80');
+  logWar('High Command online ('+CITIES.length+' cities). Clear '+CITY_ZOMBIE_GOAL+' zombies to claim!','#4ade80');
   kills=0;t=0;spawnT=2.5;over=false;shake=0;lastDay=1;lastStep=0;rainOn=false;rainTimer=40+Math.random()*55;
   endBox.style.display='none';peekBanner.style.display='none';
   document.querySelectorAll('#escortBar button').forEach(b=>b.classList.toggle('on',b.dataset.eo=='follow'));
@@ -1412,7 +1403,6 @@ function onCityLiberated(city,byArmy=false){
   city.cleared=true;city.owner='player';
   if(NATIONS[city.nat])NATIONS[city.nat].count=Math.max(0,NATIONS[city.nat].count-1);
   if(!FACTION.cities.includes(city.id))FACTION.cities.push(city.id);
-  // Clear garrison flags for captured city
   for(let i=AI_ARMIES.length-1;i>=0;i--)if(AI_ARMIES[i].cityId===city.id&&AI_ARMIES[i].isGarrison)AI_ARMIES.splice(i,1);
   MONEY+=500;worldOwnerDirty=true;mmDirty=true;cmdBufCold=null;bakeMinimapBuffer();syncUI();
   sfx.cash();setTimeout(()=>sfx.heal(),120);
@@ -1426,8 +1416,6 @@ function killZombie(z,cause='player'){
   if(cause!=='offscreen'){sfx.kill();burst(z.x,z.y,fastZ(z.x,z.y),'#3e4d32',8,3.2)}
   const ncity=nearestCity(z.x,z.y);
   if(ncity&&!ncity.cleared&&z.x>=ncity.x0-10&&z.x<=ncity.x1+10&&z.y>=ncity.y0-10&&z.y<=ncity.y1+10){
-    const n=NATIONS[ncity.nat];
-    // Hostile nation kills don't auto-liberate the city for you; yours/army/allies do!
     if(cause!=='hostile'){
       ncity.kills++;
       if(ncity.kills>=CITY_ZOMBIE_GOAL){
@@ -1443,7 +1431,7 @@ function killZombie(z,cause='player'){
   }
 }
 
-// ---------- City Horde, Real Nation Garrisons & Spawners ----------
+// ---------- City Horde, Fixed Nation Garrisons & Spawners ----------
 function spawnZombieAt(x,y,forceType=null){
   const c=tileAt(x,y);if(SOLID[c.o]||c.t=='w')return false;
   const day=1+Math.floor(t/DAY),nl=lightNow(),r=Math.random();
@@ -1479,14 +1467,12 @@ function spawnCitySupplies(city){
   }
 }
 
-// Active Nation City Garrison (Real Colored Soldiers, Capital Humvees, Commanders & Sandbags!)
 function spawnCityGarrison(city){
   if(!city||city.cleared||city.garSpawned)return;
   city.garSpawned=true;
   if(AI_ARMIES.some(a=>a.cityId===city.id&&a.isGarrison))return;
   const n=NATIONS[city.nat];if(!n)return;
   const cnt=city.isCap?5:3;
-  // Build clean sandbag checkpoints along open sidewalk edges on Capitals or hostile cities
   if(city.isCap||n.dip=='war'){
     for(const[dx,dy]of[[-26,-4],[-26,4],[26,-4],[26,4],[-4,-22],[4,-22],[-4,22],[4,22]]){
       const tc=T(city.cx+dx,city.cy+dy);
@@ -1518,16 +1504,8 @@ function spawnCityGarrison(city){
 
 function onNationHit(natId){
   const n=NATIONS[natId];if(!n||n.dip=='war'||n.dip=='ally')return;
-  if(!n.warned){
-    n.warned=true;
-    pushToast('⚠️ Watch your fire! '+n.name+' is angry!','#fbbf24','ff_warn');
-    logWar('⚠️ Friendly fire warning from '+n.name,'#fbbf24');
-  }else{
-    n.dip='war';
-    pushToast('⚔️ '+n.name+' declared WAR on you!','#ef4444');
-    logWar('⚔️ '+n.name+' turned hostile from friendly fire!','#ff5252');
-    sfx.cannon();
-  }
+  if(!n.warned){n.warned=true;pushToast('⚠️ Watch your fire! '+n.name+' is angry!','#fbbf24','ff_warn');logWar('⚠️ Friendly fire warning from '+n.name,'#fbbf24')}
+  else{n.dip='war';pushToast('⚔️ '+n.name+' declared WAR on you!','#ef4444');logWar('⚔️ '+n.name+' turned hostile from friendly fire!','#ff5252');sfx.cannon()}
 }
 
 function spawnRoadArmyUnit(x,y,forceType=null){
@@ -1548,7 +1526,6 @@ function spawnMilBase(mb){
   pushToast('⚔️ '+mb.name+' found! Free '+spec.n,'#ffd27a');
 }
 
-// Draft your own bought Infantry unit into your Personal Squad (Max 3)!
 const SQUAD_NAMES=['Vanguard','Ranger','Reaper','Ghost','Hawk','Titan'];
 function draftSoldierToSquad(u){
   if(!u||u.type!='infantry')return false;
@@ -1573,13 +1550,12 @@ const nearRoadUnit=()=>ROAD_UNITS.find(u=>Math.hypot(u.x-P.x,u.y-P.y)<4.2)||null
 const nearBed=()=>{if(P.veh)return false;const px0=Math.floor(P.x),py0=Math.floor(P.y);for(let yy=py0-1;yy<=py0+1;yy++)for(let xx=px0-1;xx<=px0+1;xx++)if(T(xx,yy).o=='B')return true;return false};
 const nearVehicle=()=>{if(P.veh)return P.veh;return VEH.find(v=>Math.hypot(v.x-P.x,v.y-P.y)<2.8)||ARMY_UNITS.find(u=>u.type!='infantry'&&Math.hypot(u.x-P.x,u.y-P.y)<3.0)||null};
 
-// ---------- Province Buildings & Liberation Modal Handler ----------
 function buildInCity(city,bId){
   if(!city||!city.cleared)return;if(!city.buildings)city.buildings={};if(city.buildings[bId])return;
   const spec=PROV_BUILDINGS.find(b=>b.id==bId);if(!spec)return;
   if(MONEY<spec.cost){pushToast('Need $'+spec.cost+'!','#ff8a80');return}
   MONEY-=spec.cost;city.buildings[bId]=true;sfx.build();sfx.cash();
-  if(bId=='barracks'&&!city.patrolSpawned){city.patrolSpawned=true;ARMY_UNITS.push({id:NEXT_UNIT_ID++,type:'infantry',camo:SQUAD_CAMO,x:city.cx+3,y:city.cy+3,ang:0,turAng:0,hp:130,mhp:130,fuel:100,maxFuel:100,targetCityId:city.id,homeCityId:city.id,followId:null,escortMe:false,workMode:false,dodgeT:0,dodgeSign:1,tar:null,workT:0,holdX:city.cx+3,holdY:city.cy+3,route:[],state:'garrison',kills:0,cd:0,simT:0,scanT:0,flash:0,droppedTroops:true,inv:[],trunkMax:0,sweepX:city.cx,sweepY:city.cy,sweepT:0,nz:null,nAI:false})}
+  if(bId=='barracks'&&!city.patrolSpawned){city.patrolSpawned=true;ARMY_UNITS.push({id:NEXT_UNIT_ID++,type:'infantry',camo:SQUAD_CAMO,x:city.cx+3,y:city.cy+3,ang:0,turAng:0,hp:130,mhp:130,fuel:100,maxFuel:100,targetCityId:city.id,homeCityId:city.id,followId:null,escortMe:false,workMode:false,dodgeSign:1,tar:null,workT:0,holdX:city.cx+3,holdY:city.cy+3,route:[],state:'garrison',kills:0,cd:0,simT:0,scanT:0,flash:0,droppedTroops:true,inv:[],trunkMax:0,sweepX:city.cx,sweepY:city.cy,sweepT:0,nz:null,nAI:false})}
   if(bId=='bunker'){for(const[dx,dy]of[[-8,-5],[-7,-5],[7,-5],[8,-5],[-8,5],[-7,5],[7,5],[8,5],[-5,-8],[-5,8],[5,-8],[5,8]]){const tc=T(city.cx+dx,city.cy+dy);if(!tc.o)setMod(tc,{o:'SB'})}}
   logWar('🏗️ Built '+spec.n+' in '+(city.customName||city.name),'#4ade80');
   syncUI();refreshCmdStats();renderCmdCityBuildings();renderCmdProd();if(cmdModal.style.display=='flex')drawCmdMap();
@@ -1599,7 +1575,6 @@ document.getElementById('libClaimBtn').onclick=()=>{
   libModal.style.display='none';paused=false;renameOnlyMode=false;resetInputs();
 };
 
-// ---------- Dynamic Economy ----------
 function doSellItem(id,actual){
   const p=getSellPrice(id);takeItem(P.inv,id,actual);const gain=p*actual;MONEY+=gain;
   if(P.wpn==id&&countItem(P.inv,id)<=0)P.wpn=['axe','gun','shotgun','rifle','rpg'].find(w=>countItem(P.inv,w)>0)||'axe';
@@ -1626,7 +1601,7 @@ function buyItem(spec,mult=1){
   sfx.cash();syncUI();refreshCmdStats();renderCmdMkt();pushToast('Bought '+(spec.qty*mult)+'x '+ITEMS[spec.id].n,'#60a5fa');
 }
 
-// ---------- Independent Target Claiming (Soldiers Never Clump on the Same Tree!) ----------
+// ---------- Independent Target Claiming ----------
 function buildClaimedTileSet(skipOwner){
   const set=new Set();
   for(const r of RECRUITS)if(r!==skipOwner&&r.tar)set.add(r.tar.x+','+r.tar.y);
@@ -1646,7 +1621,6 @@ function findIndependentGatherTarget(originX,originY,skipOwner){
   }
   return best;
 }
-
 function collectAllArmyLoot(){
   let itemsTaken=0;
   for(const u of ARMY_UNITS){if(u.type=='infantry'&&u.inv&&u.inv.length){for(const s of u.inv){addItem(P.inv,s.id,s.qty);itemsTaken+=s.qty}u.inv=[]}}
@@ -1656,7 +1630,7 @@ function collectAllArmyLoot(){
   if(sqdModal.style.display=='flex')renderSquad();
 }
 
-// ---------- Smooth Anti-Stuck Unit Movement + Separation ----------
+// ---------- Smooth Anti-Stuck Unit Movement + Wall Avoidance ----------
 function moveUnitSafe(u,vx,vy,dt,sp,isVeh){
   const l=Math.hypot(vx,vy);if(l<.01)return false;
   vx/=l;vy/=l;
@@ -1710,7 +1684,7 @@ function moveUnitSafe(u,vx,vy,dt,sp,isVeh){
   return moved;
 }
 
-// ---------- Army Engine (Deploy, Offensive, Escort, Work Mode, Active Nations) ----------
+// ---------- Army Engine ----------
 function getUnitOriginCity(){
   if(cmdSpawnCityId!=null){const sc=CITIES.find(c=>c.id==cmdSpawnCityId&&c.cleared);if(sc)return sc}
   if(FACTION.cities.length)return CITIES.find(c=>c.id==FACTION.cities[0])||null;
@@ -1726,7 +1700,7 @@ function deployArmyUnit(type){
   const orig=getUnitOriginCity(),sx0=(orig?orig.cx+3:P.x)+(Math.random()-.5)*4,sy0=(orig?orig.cy+3:P.y)+(Math.random()-.5)*4;
   MONEY-=cost;
   const unit={id:NEXT_UNIT_ID++,type,camo:cmdCamoChoice,x:sx0,y:sy0,ang:Math.atan2(target.cy-sy0,target.cx-sx0),turAng:0,hp:spec.hp,mhp:spec.hp,fuel:100,maxFuel:100,spd:0,steer:0,siren:false,
-    targetCityId:target.id,homeCityId:orig?orig.id:null,followId:null,escortMe:false,workMode:false,dodgeT:0,dodgeSign:1,tar:null,workT:0,holdX:sx0,holdY:sy0,route:buildHighwayRoute(sx0,sy0,target.cx,target.cy),
+    targetCityId:target.id,homeCityId:orig?orig.id:null,followId:null,escortMe:false,workMode:false,dodgeSign:1,tar:null,workT:0,holdX:sx0,holdY:sy0,route:buildHighwayRoute(sx0,sy0,target.cx,target.cy),
     state:'moving',kills:0,cd:0,simT:0,scanT:0,flash:0,droppedTroops:false,inv:[],trunkMax:spec.trunk||10,sweepX:target.cx,sweepY:target.cy,sweepT:0,nz:null,nAI:false};
   ARMY_UNITS.push(unit);
   logWar('Deployed '+spec.n+' → '+(target.customName||target.name),'#ffd27a');
@@ -1791,7 +1765,7 @@ function diplomacyAction(natId,act){
 }
 
 function updateAINations(dt){
-  dipTick-=dt;if(dipTick>0)return;dipTick=10;if(AI_ARMIES.length>=26)return;
+  dipTick-=dt;if(dipTick>0)return;dipTick=10;if(AI_ARMIES.length>=24)return;
   for(const n of NATIONS){
     if(n.dip=='war'&&FACTION.cities.length>0&&Math.random()<.42){
       const tgt=CITIES.find(c=>c.id==FACTION.cities[Math.floor(Math.random()*FACTION.cities.length)]);if(!tgt)continue;
@@ -1799,11 +1773,10 @@ function updateAINations(dt){
       AI_ARMIES.push({id:'ai_'+NEXT_UNIT_ID++,nat:n.id,type:tp,col:n.col,x:n.cap.cx,y:n.cap.cy,ang:0,hp:tp=='humvee'?160:100,mhp:tp=='humvee'?160:100,tx:tgt.cx,ty:tgt.cy,patX:n.cap.cx,patY:n.cap.cy,targetCityId:tgt.id,cityId:null,isGarrison:false,isConvoy:false,isCmd:false,surrendered:false,cd:0,simT:0,scanT:0,flash:0,dodgeSign:1,nz:null});
       logWar('⚠️ '+n.name+' raiding '+(tgt.customName||tgt.name),'#ff8a80');break;
     }else if(n.dip=='ally'&&Math.random()<.30){
-      const tgt=CITIES.find(c=>!c.cleared&&Math.hypot(c.cx-n.cap.cx,c.cy-n.cap.cy)<600);if(!tgt)continue;
+      const tgt=CITIES.find(c=>!c.cleared&&Math.hypot(c.cx-n.cap.cx,c.cy-n.cap.cy)<900);if(!tgt)continue;
       AI_ARMIES.push({id:'ai_'+NEXT_UNIT_ID++,nat:n.id,type:'infantry',col:n.col,x:n.cap.cx,y:n.cap.cy,ang:0,hp:105,mhp:105,tx:tgt.cx,ty:tgt.cy,patX:n.cap.cx,patY:n.cap.cy,targetCityId:tgt.id,cityId:null,isGarrison:false,isConvoy:false,isCmd:false,surrendered:false,cd:0,simT:0,scanT:0,flash:0,dodgeSign:1,nz:null});break;
     }
   }
-  // Highway Convoys traveling between cities!
   if(Math.random()<.55&&AI_ARMIES.filter(a=>a.isConvoy).length<4){
     const c1=CITIES[Math.floor(Math.random()*CITIES.length)];
     if(c1&&!c1.cleared){
@@ -1856,7 +1829,6 @@ function updateArmyUnits(dt){
   const peekU=peekUnitId!=null?ARMY_UNITS.find(x=>x.id==peekUnitId):null;
   const camRefX=peekU?peekU.x:P.x,camRefY=peekU?peekU.y:P.y;
 
-  // Player ARMY_UNITS update (with Separation Steering, Wall Slide & Independent Resource Work!)
   for(let i=ARMY_UNITS.length-1;i>=0;i--){
     const u=ARMY_UNITS[i];if(P.veh===u)continue;
     const spec=ARMY_CATALOG.find(a=>a.type==u.type)||ARMY_CATALOG[0],rk=getRank(u);
@@ -1873,7 +1845,6 @@ function updateArmyUnits(dt){
     const distToCam=Math.hypot(u.x-camRefX,u.y-camRefY);
     const isNear=(distToPlayer<=56)||(distToCam<=56);
 
-    // 1. Throttled Target Scan (0.2s)
     if(u.nz&&(u.nz._dead||u.nz.hp<=0||u.nz.surrendered||Math.hypot(u.nz.x-u.x,u.nz.y-u.y)>48))u.nz=null;
     if(isNear&&u.scanT<=0){
       u.scanT=.2;let best=null,bd=spec.range,isAI=false;
@@ -1888,7 +1859,6 @@ function updateArmyUnits(dt){
     const liveTarget=(isNear&&u.nz&&!u.nz._dead&&!u.nz.surrendered&&Math.hypot(u.nz.x-u.x,u.nz.y-u.y)<=spec.range)?u.nz:null;
     const isEnemyAI=liveTarget?u.nAI:false;
 
-    // 2. Independent Work / Gather Mode for bought Infantry!
     const wantGather=isNear&&u.type=='infantry'&&!liveTarget&&(u.workMode||(u.escortMe&&escortOrder=='gather'));
     let workingNow=false;
     if(wantGather){
@@ -1897,10 +1867,8 @@ function updateArmyUnits(dt){
       if(!u.tar&&u.scanT<=0){u.tar=findIndependentGatherTarget(u.escortMe?P.x:u.x,u.escortMe?P.y:u.y,u)}
       if(u.tar){
         const tx=u.tar.x+.5,ty=u.tar.y+.5,dx=tx-u.x,dy=ty-u.y,d=Math.hypot(dx,dy),reach=u.tar.type=='Y'?2.1:1.6;
-        if(d>reach){
-          u.ang=lerpAng(u.ang,Math.atan2(dy,dx),Math.min(1,dt*10));
-          moveUnitSafe(u,dx,dy,dt,spec.spd,false);
-        }else{
+        if(d>reach){u.ang=lerpAng(u.ang,Math.atan2(dy,dx),Math.min(1,dt*10));moveUnitSafe(u,dx,dy,dt,spec.spd,false)}
+        else{
           const tc=T(u.tar.x,u.tar.y);
           if(u.workT<=0){
             if(!u.inv)u.inv=[];
@@ -1913,7 +1881,6 @@ function updateArmyUnits(dt){
       }else if(u.escortMe&&distToPlayer>6){workingNow=false}
     }else if(!wantGather)u.tar=null;
 
-    // 3. Movement Goal + Smooth Separation Steering (Fixes Clumping & Stuck Glitches!)
     if(!workingNow){
       let goalX=tgt?tgt.cx:u.x,goalY=tgt?tgt.cy:u.y,holdDist=10;
       if(u.escortMe){
@@ -1944,7 +1911,7 @@ function updateArmyUnits(dt){
       if(!u.escortMe&&tgt&&!tgt.cleared&&Math.hypot(tgt.cx-u.x,tgt.cy-u.y)<44){
         u.state='assaulting';
         if(u.type=='truck_troop'&&!u.droppedTroops){
-          u.droppedTroops=true;ARMY_UNITS.push({id:NEXT_UNIT_ID++,type:'infantry',camo:u.camo,x:u.x+2,y:u.y+1.5,ang:u.ang,turAng:u.ang,hp:130,mhp:130,fuel:100,maxFuel:100,targetCityId:tgt.id,homeCityId:tgt.id,followId:null,escortMe:false,workMode:false,dodgeT:0,dodgeSign:1,tar:null,workT:0,holdX:u.x+2,holdY:u.y+1.5,route:[],state:'assaulting',kills:0,cd:0,simT:0,scanT:0,flash:0,droppedTroops:true,inv:[],trunkMax:0,sweepX:tgt.cx,sweepY:tgt.cy,sweepT:0,nz:null,nAI:false});
+          u.droppedTroops=true;ARMY_UNITS.push({id:NEXT_UNIT_ID++,type:'infantry',camo:u.camo,x:u.x+2,y:u.y+1.5,ang:u.ang,turAng:u.ang,hp:130,mhp:130,fuel:100,maxFuel:100,targetCityId:tgt.id,homeCityId:tgt.id,followId:null,escortMe:false,workMode:false,dodgeSign:1,tar:null,workT:0,holdX:u.x+2,holdY:u.y+1.5,route:[],state:'assaulting',kills:0,cd:0,simT:0,scanT:0,flash:0,droppedTroops:true,inv:[],trunkMax:0,sweepX:tgt.cx,sweepY:tgt.cy,sweepT:0,nz:null,nAI:false});
           pushToast('🚚 Troop Truck deployed 3 soldiers!','#ffd27a');
         }
         if(isNear&&!liveTarget){
@@ -1952,16 +1919,13 @@ function updateArmyUnits(dt){
           else{u.sweepT=(u.sweepT||0)-dt;if(u.sweepT<=0){u.sweepT=3.2;u.sweepX=tgt.cx+(Math.random()-.5)*44;u.sweepY=tgt.cy+(Math.random()-.5)*34}goalX=u.sweepX;goalY=u.sweepY;holdDist=2}
         }
       }else if(!u.escortMe&&tgt&&tgt.cleared&&!u.followId){
-        if(u.type=='truck_troop'&&!u.droppedTroops){u.droppedTroops=true;ARMY_UNITS.push({id:NEXT_UNIT_ID++,type:'infantry',camo:u.camo,x:u.x+1.8,y:u.y+1.8,ang:u.ang,turAng:u.ang,hp:130,mhp:130,fuel:100,maxFuel:100,targetCityId:tgt.id,homeCityId:tgt.id,followId:null,escortMe:false,workMode:false,dodgeT:0,dodgeSign:1,tar:null,workT:0,holdX:u.x+1.8,holdY:u.y+1.8,route:[],state:'garrison',kills:0,cd:0,simT:0,scanT:0,flash:0,droppedTroops:true,inv:[],trunkMax:0,sweepX:tgt.cx,sweepY:tgt.cy,sweepT:0,nz:null,nAI:false})}
+        if(u.type=='truck_troop'&&!u.droppedTroops){u.droppedTroops=true;ARMY_UNITS.push({id:NEXT_UNIT_ID++,type:'infantry',camo:u.camo,x:u.x+1.8,y:u.y+1.8,ang:u.ang,turAng:u.ang,hp:130,mhp:130,fuel:100,maxFuel:100,targetCityId:tgt.id,homeCityId:tgt.id,followId:null,escortMe:false,workMode:false,dodgeSign:1,tar:null,workT:0,holdX:u.x+1.8,holdY:u.y+1.8,route:[],state:'garrison',kills:0,cd:0,simT:0,scanT:0,flash:0,droppedTroops:true,inv:[],trunkMax:0,sweepX:tgt.cx,sweepY:tgt.cy,sweepT:0,nz:null,nAI:false})}
         u.state='garrison';
       }
 
       const dg=Math.hypot(goalX-u.x,goalY-u.y);
       let vx=0,vy=0;
-      if((u.state!='garrison')&&dg>holdDist&&(!liveTarget||(u.escortMe&&escortOrder=='follow'))){
-        vx=(goalX-u.x)/dg;vy=(goalY-u.y)/dg;
-      }
-      // Separation force so units NEVER clump or get stuck inside each other!
+      if((u.state!='garrison')&&dg>holdDist&&(!liveTarget||(u.escortMe&&escortOrder=='follow'))){vx=(goalX-u.x)/dg;vy=(goalY-u.y)/dg}
       const minSep=u.type=='infantry'?1.15:2.35;
       for(let j=0;j<ARMY_UNITS.length;j++){
         if(i===j)continue;const o=ARMY_UNITS[j];
@@ -1981,7 +1945,6 @@ function updateArmyUnits(dt){
       }
     }
 
-    // 4. Fire Weapons at Zombies OR Hostile AI Nations!
     if(isNear&&liveTarget){
       const aim=Math.atan2(liveTarget.y-u.y,liveTarget.x-u.x);
       if(u.type=='tank')u.turAng=lerpAng(u.turAng??u.ang,aim,Math.min(1,dt*12));
@@ -2012,13 +1975,11 @@ function updateArmyUnits(dt){
     }
   }
 
-  // 5. Real Active AI Nation Armies (City Garrisons, Convoys & 3-Way Battles!)
   for(let i=AI_ARMIES.length-1;i>=0;i--){
     const a=AI_ARMIES[i],n=NATIONS[a.nat];if(!n){AI_ARMIES.splice(i,1);continue}
     a.cd=Math.max(0,a.cd-dt);a.flash=Math.max(0,a.flash-dt);a.scanT=Math.max(0,(a.scanT||0)-dt);
     const dCam=Math.hypot(a.x-camRefX,a.y-camRefY),isNear=a.isGarrison||(dCam<=68||Math.hypot(a.x-P.x,a.y-P.y)<=68);
 
-    // Only despawn city garrisons once you actually leave the city (>88 tiles from center)
     if(a.isGarrison){
       const c=CITIES.find(x=>x.id===a.cityId);
       const cityFar=!c||c.cleared||(Math.hypot(c.cx-P.x,c.cy-P.y)>88&&Math.hypot(c.cx-camRefX,c.cy-camRefY)>88);
@@ -2032,7 +1993,6 @@ function updateArmyUnits(dt){
     if(a.surrendered)continue;
 
     if(isNear){
-      // Pick live targets: Zombies ALWAYS, plus Player & Player Army if n.dip == 'war'!
       if(a.scanT<=0){
         a.scanT=.22;let best=null,bd=8.5,tKind='none';
         if(n.dip=='war'){
@@ -2046,17 +2006,15 @@ function updateArmyUnits(dt){
         a.nz=best;a.tKind=tKind;
       }
 
-      // Zombies swarm AI soldiers too (3-way battles!)
       for(let zi=0;zi<Z.length;zi++){
         const z=Z[zi];if(z._dead)continue;
         if(Math.hypot(z.x-a.x,z.y-a.y)<1.0&&z.cd<=0){a.hp-=z.dmg*.45;a.flash=.1;z.cd=.9}
       }
 
-      // Patrol or move toward destination with separation
       let gx=a.tx,gy=a.ty,holdD=a.isGarrison?1.5:8;
       if(a.isGarrison&&Math.hypot(gx-a.x,gy-a.y)<2.5){
         const c=CITIES.find(x=>x.id===a.cityId);
-        if(c){a.tx=c.cx+(Math.random()-.5)*28;a.ty=c.cy+(Math.random()-.5)*22}
+        if(c){a.tx=c.cx+(Math.random()-.5)*24;a.ty=c.cy+(Math.random()-.5)*18}
       }
       const dg=Math.hypot(gx-a.x,gy-a.y);
       let vx=0,vy=0;
@@ -2067,7 +2025,6 @@ function updateArmyUnits(dt){
         moveUnitSafe(a,vx,vy,dt,a.type=='humvee'?3.8:(a.isGarrison?1.6:2.2),a.type=='humvee');
       }
 
-      // Shoot bullets with real tracers!
       if(a.nz&&a.cd<=0){
         const tx=a.nz.x,ty=a.nz.y,d=Math.hypot(tx-a.x,ty-a.y);
         if(d<9.0){
@@ -2103,7 +2060,7 @@ function updateArmyUnits(dt){
   for(let i=ARMY_UNITS.length-1;i>=0;i--)if(ARMY_UNITS[i].hp<=0){const u=ARMY_UNITS[i];logWar('❌ Unit #'+u.id+' destroyed!','#ef4444');ARMY_UNITS.splice(i,1);syncUI()}
   compactZombies();
 }
-  // ---------- Squad & Independent Worker Soldiers Modal ----------
+// ---------- Squad & Independent Worker Soldiers Modal ----------
 function renderSquad(){
   const sl=document.getElementById('sqdList');sl.innerHTML='';
   if(RECRUITS.length){
@@ -2335,7 +2292,7 @@ function fireVehicleWeapon(){
 }
 function toggleSwatSiren(){if(!P.veh||P.veh.type!='swat')return;P.veh.siren=!P.veh.siren;if(P.veh.siren){sfx.siren();pushToast('🚨 Siren ON — luring hordes!','#60a5fa')}syncUI()}
 
-// ---------- Zero-Lag Tactical Personal Squad AI (Independent Gathering + Anti-Clump!) ----------
+// ---------- Zero-Lag Tactical Personal Squad AI ----------
 function updateRecruits(dt){
   const pSpd=Math.hypot(P.vx,P.vy),playerMoving=pSpd>.12,fAng=P.formAng!=null?P.formAng:Math.atan2(P.fy,P.fx);
   for(let ri=0;ri<RECRUITS.length;ri++){
@@ -2386,7 +2343,7 @@ function updateRecruits(dt){
   }
 }
 
-// ---------- Building, Removing & Tiles ----------
+// ---------- Building, Removing & Tiles (8192x8192 Scale) ----------
 function facing(){let tx=Math.floor(P.x+P.fx*1.1),ty=Math.floor(P.y+P.fy*1.1);if(tx==Math.floor(P.x)&&ty==Math.floor(P.y)){tx=Math.floor(P.x+P.fx*1.7);ty=Math.floor(P.y+P.fy*1.7)}return tileAt(tx,ty)}
 function patchMinimapTile(wx,wy){
   const sz=MM_SCALES[mmZoom],px=72+(wx-mmAX)*sz,py=72+(wy-mmAY)*sz;
@@ -2554,7 +2511,6 @@ function update(dt){
   roadSpawnT-=dt;
   if(roadSpawnT<=0){roadSpawnT=26;if(!inCityNow&&ROAD_UNITS.length<4){const a=Math.random()*6.28;spawnRoadArmyUnit(P.x+Math.cos(a)*26,P.y+Math.sin(a)*26)}}
 
-  // Contextual Recruit / Draft Button (Bought Infantry -> Personal Squad, Surrendered Enemy, or Road Army!)
   const nda=nearDraftableArmy(),nse=nearSurrenderedEnemy(),nru=nearRoadUnit();
   if(nda&&RECRUITS.length<3){recBtn.style.display='block';recBtn.textContent='★ DRAFT SOLDIER #'+nda.id+' TO SQUAD'}
   else if(nse){recBtn.style.display='block';recBtn.textContent='🏳️ RECRUIT SURRENDERED SOLDIER'}
@@ -2697,7 +2653,6 @@ function update(dt){
     }
   }
 
-  // City Reinforcements OR Woodland Zombie Ambush Packs!
   spawnT-=dt;
   if(spawnT<=0){
     const activeCity=(inCityNow&&!nc.cleared)?nc:(siegeCity&&!siegeCity.cleared?siegeCity:null);
@@ -2752,7 +2707,7 @@ function update(dt){
   if(P.hp<=0){over=true;saveBest();endBox.style.display='flex'}
 }
 
-// ---------- Minimap & Fast World Map Caching ----------
+// ---------- Minimap & Fast 8192x8192 World Map Caching ----------
 function drawFactionLabels(ctx,W0,H0,cx0,cy0,sc){
   if(!mapFilters.names)return;
   ctx.textAlign='center';ctx.font=sc<.25?'bold 10px system-ui':'bold 11.5px system-ui';
@@ -2854,10 +2809,10 @@ function drawWorldMap(rebake=false){
   for(const c of CITIES){
     if(c.cleared&&!mapFilters.owned)continue;if(!c.cleared&&!mapFilters.wild)continue;
     const sx0=(c.cx-wmCX)*sc+W0/2,sy0=(c.cy-wmCY)*sc+H0/2;if(sx0<-50||sx0>W0+50||sy0<-20||sy0>H0+20)continue;
-    if(sc>=0.48||c.isCap||c.cleared){
+    if(sc>=0.38||c.isCap||c.cleared){
       wmg.fillStyle=c.cleared?FACTION.col:NATIONS[c.nat].col;wmg.beginPath();wmg.arc(sx0,sy0,c.isCap||c.cleared?4.5:2.8,0,7);wmg.fill();wmg.strokeStyle='#111';wmg.lineWidth=1;wmg.stroke();
       if(assaultSet.has(c.id)&&blink){wmg.font='12px system-ui';wmg.fillText('⚔️',sx0+10,sy0-6)}
-      if(sc>=0.48||c.cleared){wmg.font='bold 9.5px system-ui';wmg.fillStyle='#000b';wmg.fillRect(sx0-38,sy0-18,76,12);wmg.fillStyle=c.cleared?'#4ade80':(c.isCap?'#ffd27a':'#eef3ee');wmg.fillText((c.cleared?'★ ':c.isCap?'👑 ':'')+(c.customName||c.name),sx0,sy0-9);drawCityBldBadges(wmg,c,sx0,sy0,sc)}
+      if(sc>=0.38||c.cleared){wmg.font='bold 9.5px system-ui';wmg.fillStyle='#000b';wmg.fillRect(sx0-38,sy0-18,76,12);wmg.fillStyle=c.cleared?'#4ade80':(c.isCap?'#ffd27a':'#eef3ee');wmg.fillText((c.cleared?'★ ':c.isCap?'👑 ':'')+(c.customName||c.name),sx0,sy0-9);drawCityBldBadges(wmg,c,sx0,sy0,sc)}
     }
   }
   drawFactionLabels(wmg,W0,H0,wmCX,wmCY,sc);
@@ -3037,7 +2992,7 @@ function drawCmdMap(){
     cmg.strokeStyle=isTgt?'#ff4757':isHq?'#ffd27a':isRal?'#fbbf24':'#111';cmg.lineWidth=isTgt||isHq||isRal?2.6:1;cmg.stroke();
     if(isTgt){cmg.strokeStyle='#ff4757';cmg.lineWidth=1.5;cmg.beginPath();cmg.arc(sx0,sy0,9,0,7);cmg.stroke()}
     if(assaultSet.has(c.id)&&blink){cmg.font='12px system-ui';cmg.fillText('⚔️',sx0+10,sy0-6)}
-    if(sc>=0.46||c.cleared||isTgt||isHq||isRal){
+    if(sc>=0.38||c.cleared||isTgt||isHq||isRal){
       cmg.font='bold 9.5px system-ui';cmg.fillStyle='#000c';cmg.fillRect(sx0-44,sy0-17,88,11);
       cmg.fillStyle=c.cleared?'#4ade80':isTgt?'#ff8a80':'#eef3ee';
       cmg.fillText((c.cleared?'★ ':isRal?'🚩 ':c.isCap?'👑 ':'')+(c.customName||c.name)+(c.cleared?'':' '+c.kills+'/'+CITY_ZOMBIE_GOAL),sx0,sy0-8.5);
@@ -3612,30 +3567,30 @@ cm.addEventListener('pointerup',e=>{
   cmdDown=null;
 });
 cm.addEventListener('pointercancel',()=>{cmdDown=null});
-cm.addEventListener('wheel',e=>{e.preventDefault();cmdZoom=Math.max(.09,Math.min(2.6,cmdZoom*(e.deltaY<0?1.25:.8)));drawCmdMap()},{passive:false});
+cm.addEventListener('wheel',e=>{e.preventDefault();cmdZoom=Math.max(.035,Math.min(2.6,cmdZoom*(e.deltaY<0?1.25:.8)));drawCmdMap()},{passive:false});
 document.getElementById('cmzi').onclick=()=>{cmdZoom=Math.min(2.6,cmdZoom*1.4);drawCmdMap()};
-document.getElementById('cmzo').onclick=()=>{cmdZoom=Math.max(.09,cmdZoom/1.4);drawCmdMap()};
+document.getElementById('cmzo').onclick=()=>{cmdZoom=Math.max(.035,cmdZoom/1.4);drawCmdMap()};
 document.getElementById('cmall').onclick=()=>{cmdCX=WORLD/2;cmdCY=WORLD/2;cmdZoom=Math.min(cm.width,cm.height)/(WORLD*1.05);drawCmdMap()};
-document.getElementById('cmctr').onclick=()=>{cmdCX=P.x;cmdCY=P.y;cmdZoom=Math.max(cmdZoom,.65);drawCmdMap()};
+document.getElementById('cmctr').onclick=()=>{cmdCX=P.x;cmdCY=P.y;cmdZoom=Math.max(cmdZoom,.55);drawCmdMap()};
 document.getElementById('cmPinWp').onclick=()=>{const tgt=CITIES.find(c=>c.id==cmdTargetCityId);if(tgt){WP={x:tgt.cx,y:tgt.cy};sfx.pick();pushToast('Waypoint → '+(tgt.customName||tgt.name),'#ff6b6b')}};
 
 wm.addEventListener('pointerdown',e=>{e.stopPropagation();wmDown={x:e.clientX,y:e.clientY,cx:wmCX,cy:wmCY,moved:false};wm.setPointerCapture(e.pointerId)});
 wm.addEventListener('pointermove',e=>{if(!wmDown)return;const dx=e.clientX-wmDown.x,dy=e.clientY-wmDown.y;if(Math.hypot(dx,dy)>6)wmDown.moved=true;if(wmDown.moved){const r=wm.getBoundingClientRect();wmCX=Math.max(0,Math.min(WORLD,wmDown.cx-(dx*(wm.width/r.width))/wmZoom));wmCY=Math.max(0,Math.min(WORLD,wmDown.cy-(dy*(wm.height/r.height))/wmZoom));drawWorldMap(false)}});
 wm.addEventListener('pointerup',e=>{if(!wmDown)return;if(!wmDown.moved){const r=wm.getBoundingClientRect(),cx=(e.clientX-r.left)*(wm.width/r.width),cy=(e.clientY-r.top)*(wm.height/r.height);WP={x:Math.max(0,Math.min(WORLD,wmCX+(cx-wm.width/2)/wmZoom)),y:Math.max(0,Math.min(WORLD,wmCY+(cy-wm.height/2)/wmZoom))};sfx.pick();drawWorldMap(false)}else drawWorldMap(true);wmDown=null});
 wm.addEventListener('pointercancel',()=>{wmDown=null});
-wm.addEventListener('wheel',e=>{e.preventDefault();wmZoom=Math.max(.09,Math.min(3.5,wmZoom*(e.deltaY<0?1.25:.8)));drawWorldMap(true)},{passive:false});
+wm.addEventListener('wheel',e=>{e.preventDefault();wmZoom=Math.max(.035,Math.min(3.5,wmZoom*(e.deltaY<0?1.25:.8)));drawWorldMap(true)},{passive:false});
 mm.addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();openWorldMap()});
 document.getElementById('clsMap').onclick=()=>{mapModal.style.display='none';paused=false;resetInputs()};
 document.getElementById('wmzi').onclick=()=>{wmZoom=Math.min(3.5,wmZoom*1.4);drawWorldMap(true)};
-document.getElementById('wmzo').onclick=()=>{wmZoom=Math.max(.09,wmZoom/1.4);drawWorldMap(true)};
+document.getElementById('wmzo').onclick=()=>{wmZoom=Math.max(.035,wmZoom/1.4);drawWorldMap(true)};
 document.getElementById('wmall').onclick=()=>{wmCX=WORLD/2;wmCY=WORLD/2;wmZoom=Math.min(wm.width,wm.height)/(WORLD*1.05);drawWorldMap(true)};
-document.getElementById('wmctr').onclick=()=>{wmCX=P.x;wmCY=P.y;wmZoom=Math.max(wmZoom,.65);drawWorldMap(true)};
-document.getElementById('wmNearWild').onclick=()=>{let best=null,bd=1e12;for(const c of CITIES)if(!c.cleared){const d=Math.hypot(c.cx-P.x,c.cy-P.y);if(d>20&&d<bd){bd=d;best=c}}if(best){wmCX=best.cx;wmCY=best.cy;wmZoom=Math.max(wmZoom,.6);WP={x:best.cx,y:best.cy};drawWorldMap(true)}};
+document.getElementById('wmctr').onclick=()=>{wmCX=P.x;wmCY=P.y;wmZoom=Math.max(wmZoom,.55);drawWorldMap(true)};
+document.getElementById('wmNearWild').onclick=()=>{let best=null,bd=1e12;for(const c of CITIES)if(!c.cleared){const d=Math.hypot(c.cx-P.x,c.cy-P.y);if(d>20&&d<bd){bd=d;best=c}}if(best){wmCX=best.cx;wmCY=best.cy;wmZoom=Math.max(wmZoom,.55);WP={x:best.cx,y:best.cy};drawWorldMap(true)}};
 document.getElementById('wmclr').onclick=()=>{WP=null;drawWorldMap(false)};
 
 document.getElementById('clsChest').onclick=()=>{chestModal.style.display='none';paused=false;activeChest=null;resetInputs()};
 document.getElementById('saveGameBtn').onclick=()=>{if(localStorage.getItem(saveKey())){askConfirm('Overwrite Save Slot '+CFG.slot+'?','Slot '+CFG.slot+' already contains saved progress. Overwrite it?',()=>saveGame(false),'Overwrite','#2d6342');return}saveGame(false)};
-document.getElementById('loadGameBtn').onclick=()=>{if(!loadGame())pushToast('No save in Slot '+CFG.slot,'#ff8a80');else{setModal.style.display='none';paused=false;resetInputs()}};
+document.getElementById('loadGameBtn').onclick=()=>{if(!loadGame())pushToast('No compatible save in Slot '+CFG.slot,'#ff8a80');else{setModal.style.display='none';paused=false;resetInputs()}};
 document.getElementById('expBtn').onclick=exportSaveCode;
 document.getElementById('impBtn').onclick=importSaveCode;
 document.getElementById('setbtn').addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();resetInputs();paused=true;refreshSettingsUI();setModal.style.display='flex'});
@@ -3662,14 +3617,14 @@ recBtn.addEventListener('pointerdown',e=>{
   if(nda&&RECRUITS.length<3){draftSoldierToSquad(nda);return}
   const nse=nearSurrenderedEnemy();
   if(nse){
-    ARMY_UNITS.push({id:NEXT_UNIT_ID++,type:'infantry',camo:SQUAD_CAMO,x:nse.x,y:nse.y,ang:nse.ang,turAng:nse.ang,hp:120,mhp:120,fuel:100,maxFuel:100,spd:0,steer:0,siren:false,targetCityId:cmdTargetCityId,homeCityId:null,followId:null,escortMe:true,workMode:false,dodgeT:0,dodgeSign:1,tar:null,workT:0,holdX:nse.x,holdY:nse.y,route:[],state:'escort',kills:0,cd:0,simT:0,scanT:0,flash:0,droppedTroops:true,inv:[],trunkMax:0,sweepX:nse.x,sweepY:nse.y,sweepT:0,nz:null,nAI:false});
+    ARMY_UNITS.push({id:NEXT_UNIT_ID++,type:'infantry',camo:SQUAD_CAMO,x:nse.x,y:nse.y,ang:nse.ang,turAng:nse.ang,hp:120,mhp:120,fuel:100,maxFuel:100,spd:0,steer:0,siren:false,targetCityId:cmdTargetCityId,homeCityId:null,followId:null,escortMe:true,workMode:false,dodgeSign:1,tar:null,workT:0,holdX:nse.x,holdY:nse.y,route:[],state:'escort',kills:0,cd:0,simT:0,scanT:0,flash:0,droppedTroops:true,inv:[],trunkMax:0,sweepX:nse.x,sweepY:nse.y,sweepT:0,nz:null,nAI:false});
     AI_ARMIES=AI_ARMIES.filter(a=>a!==nse);
     sfx.heal();pushToast('🏳️ Surrendered soldier joined your army!','#4ade80');syncUI();return;
   }
   const nru=nearRoadUnit();
   if(nru){
     const spec=ARMY_CATALOG.find(a=>a.type==nru.type)||ARMY_CATALOG[0];
-    ARMY_UNITS.push({id:NEXT_UNIT_ID++,type:nru.type,camo:nru.camo,x:nru.x,y:nru.y,ang:nru.ang,turAng:nru.ang,hp:spec.hp,mhp:spec.hp,fuel:100,maxFuel:100,spd:0,steer:0,siren:false,targetCityId:cmdTargetCityId,homeCityId:null,followId:null,escortMe:true,workMode:false,dodgeT:0,dodgeSign:1,tar:null,workT:0,holdX:nru.x,holdY:nru.y,route:[],state:'escort',kills:0,cd:0,simT:0,scanT:0,flash:0,droppedTroops:true,inv:[],trunkMax:spec.trunk||10,sweepX:nru.x,sweepY:nru.y,sweepT:0,nz:null,nAI:false});
+    ARMY_UNITS.push({id:NEXT_UNIT_ID++,type:nru.type,camo:nru.camo,x:nru.x,y:nru.y,ang:nru.ang,turAng:nru.ang,hp:spec.hp,mhp:spec.hp,fuel:100,maxFuel:100,spd:0,steer:0,siren:false,targetCityId:cmdTargetCityId,homeCityId:null,followId:null,escortMe:true,workMode:false,dodgeSign:1,tar:null,workT:0,holdX:nru.x,holdY:nru.y,route:[],state:'escort',kills:0,cd:0,simT:0,scanT:0,flash:0,droppedTroops:true,inv:[],trunkMax:spec.trunk||10,sweepX:nru.x,sweepY:nru.y,sweepT:0,nz:null,nAI:false});
     ROAD_UNITS=ROAD_UNITS.filter(x=>x.id!==nru.id);
     sfx.heal();pushToast('🪖 '+spec.n+' joined your escort army!','#4ade80');logWar('Recruited road '+spec.n+'!','#4ade80');syncUI();
   }
