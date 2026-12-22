@@ -3136,7 +3136,10 @@ function drawWorldMap(rebake=false){
 function getUnitPriority(tp){return tp=='tank'?5:tp=='swat'?4:tp=='humvee'?3:tp=='truck_troop'||tp=='truck_cargo'?2:1}
 
 function buildMapStacks(units,sc){
-  // 1. Group units linked to the same leader (or within visual proximity on map) up to STACK_CAP
+  // When zoomed way in (sc >= 2.2), un-group units so each vehicle & squad gets its own distinct card!
+  if(sc>=2.2){
+    return units.map(u=>({lead:u,units:[u],x:u.x,y:u.y,ox:0,oy:0}));
+  }
   const used=new Set(),stacks=[];
   const leadMap=new Map();
   for(const u of units){
@@ -3475,7 +3478,8 @@ function drawCmdMap(){
   const W0=cm.width,H0=cm.height,sc=cmdZoom,cold=isColdNow();if(W0<10||H0<10)return;
   if(worldCacheCold!==cold||worldOwnerDirty||cmdBufCold!==cold){bakeWorldMapCache();cmdBufCold=cold}
   cmg.fillStyle='#081a28';cmg.fillRect(0,0,W0,H0);
-  cmg.imageSmoothingEnabled=sc<.35;cmg.drawImage(worldMapCache,(0-cmdCX)*sc+W0/2,(0-cmdCY)*sc+H0/2,WORLD*sc,WORLD*sc);cmg.imageSmoothingEnabled=true;
+  cmg.imageSmoothingEnabled=(sc<.45);
+  cmg.drawImage(worldMapCache,(0-cmdCX)*sc+W0/2,(0-cmdCY)*sc+H0/2,WORLD*sc,WORLD*sc);
   cmg.textAlign='center';const blink=Math.floor(performance.now()/300)%2==0;
   const assaultSet=new Set();for(const u of ARMY_UNITS)if(u.state=='assaulting'&&u.targetCityId!=null)assaultSet.add(u.targetCityId);
   for(const c of CITIES){
@@ -4150,9 +4154,17 @@ cm.addEventListener('pointerup',e=>{
   cmdDown=null;
 });
 cm.addEventListener('pointercancel',()=>{cmdDown=null});
-cm.addEventListener('wheel',e=>{e.preventDefault();cmdZoom=Math.max(.035,Math.min(2.6,cmdZoom*(e.deltaY<0?1.25:.8)));drawCmdMap()},{passive:false});
-document.getElementById('cmzi').onclick=()=>{cmdZoom=Math.min(2.6,cmdZoom*1.4);drawCmdMap()};
-document.getElementById('cmzo').onclick=()=>{cmdZoom=Math.max(.035,cmdZoom/1.4);drawCmdMap()};
+cm.addEventListener('wheel',e=>{
+  e.preventDefault();
+  const r=cm.getBoundingClientRect(),mx=(e.clientX-r.left)*(cm.width/r.width),my=(e.clientY-r.top)*(cm.height/r.height);
+  const wx=cmdCX+(mx-cm.width/2)/cmdZoom,wy=cmdCY+(my-cm.height/2)/cmdZoom;
+  const factor=e.deltaY<0?1.35:.74;
+  cmdZoom=Math.max(.035,Math.min(12.0,cmdZoom*factor));
+  cmdCX=wx-(mx-cm.width/2)/cmdZoom;cmdCY=wy-(my-cm.height/2)/cmdZoom;
+  drawCmdMap();
+},{passive:false});
+document.getElementById('cmzi').onclick=()=>{cmdZoom=Math.min(12.0,cmdZoom*1.5);drawCmdMap()};
+document.getElementById('cmzo').onclick=()=>{cmdZoom=Math.max(.035,cmdZoom/1.5);drawCmdMap()};
 document.getElementById('cmall').onclick=()=>{cmdCX=WORLD/2;cmdCY=WORLD/2;cmdZoom=Math.min(cm.width,cm.height)/(WORLD*1.05);drawCmdMap()};
 document.getElementById('cmctr').onclick=()=>{cmdCX=P.x;cmdCY=P.y;cmdZoom=Math.max(cmdZoom,.55);drawCmdMap()};
 document.getElementById('cmPinWp').onclick=()=>{const tgt=CITIES.find(c=>c.id==cmdTargetCityId);if(tgt){WP={x:tgt.cx,y:tgt.cy};sfx.pick();pushToast('Waypoint → '+(tgt.customName||tgt.name),'#ff6b6b')}};
