@@ -2593,7 +2593,6 @@ function update(dt){
       P.stam=Math.min(100,P.stam+26*dt);P.run=false;
       const acc=((keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0))||((gasHeld?1:0)-(revHeld?1:0));
       const stInput=((keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0))||((stRightHeld?1:0)-(stLeftHeld?1:0));
-     const stInput=((keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0))||((stRightHeld?1:0)-(stLeftHeld?1:0));
       v.steer=stInput?(stInput*.45):0;
       if((v.fuel??100)>0){
         if(acc>0)v.spd+=acc*13.5*dt;else if(acc<0)v.spd+=acc*10.0*dt;else v.spd*=Math.pow(.18,dt);
@@ -3120,7 +3119,7 @@ function drawHumvee(v,tint){
   const[chX,chY]=proj3(v,gz,.02,.66,14);g.strokeStyle='#1b1a18';g.lineWidth=2;g.beginPath();g.moveTo(chX-4,chY+3);g.lineTo(chX,chY-3);g.lineTo(chX+4,chY+3);g.stroke();
   const ta=v.turAng??v.ang,[m0x,m0y]=proj3(v,gz,-.38,0,33,ta),[m1x,m1y]=proj3(v,gz,.58,0,33,ta);
   g.strokeStyle='#181a1c';g.lineWidth=3.4;g.beginPath();g.moveTo(m0x,m0y);g.lineTo(m1x,m1y);g.stroke();
- if(v.flash>0){g.fillStyle='#ffe082';g.beginPath();g.arc(b1x,b1y,15,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(b1x,b1y,7,0,7);g.fill()}
+if(v.flash>0){g.fillStyle='#ffe082';g.beginPath();g.arc(b1x,b1y,15,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(b1x,b1y,7,0,7);g.fill()}
   for(const ly of[-.55,.55]){
     const[hx,hy]=proj3(v,gz,1.84,ly,14);g.fillStyle='#fef08a';g.beginPath();g.arc(hx,hy,3.2,0,7);g.fill();
     const[rx,ry]=proj3(v,gz,-1.84,ly,14);g.fillStyle='#dc2626';g.beginPath();g.arc(rx,ry,2.6,0,7);g.fill();
@@ -3420,7 +3419,6 @@ function draw(){
           drawTacticalSoldier({x:u.x+ox0+kx,y:u.y+oy0+ky,ang:u.ang,walk:wlk+fi*1.7,flash:fOn?u.flash:0,fl:u.fl||0},u.camo,uz,lb,false);
         }
         if(u.hp<u.mhp){const X=sx(u.x,u.y),Y=sy_(u.x,u.y)-uz-56;g.fillStyle='#000b';g.fillRect(X-14,Y,28,3.5);g.fillStyle=u.hp/u.mhp>.4?'#4ade80':'#ef4444';g.fillRect(X-13,Y+.8,26*Math.max(0,u.hp/u.mhp),1.8)}
-      }
       }else{
         drawArmyVehicle(u);
         if(u.escortMe)drawUnitBadge(u.x,u.y,uz,'★ ESCORT','rgba(20,83,45,.88)','#86efac');
