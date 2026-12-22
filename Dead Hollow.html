@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Dead Hollow: Complete Edition</title>
+<title>Dead Hollow: Faction Overhaul</title>
 <style>
 :root{--bg:#0e1210;--fg:#e8efe8}
 *{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;box-sizing:border-box}
@@ -125,6 +125,20 @@ button{font-family:inherit;cursor:pointer;color:#fff}
   <div id="mzoom"><button id="mzo">&minus;</button><span id="mzl">1x</span><button id="mzi">+</button></div>
 </div>
 
+<div id="libModal" class="modal">
+  <div class="panel" style="max-width:440px;text-align:center">
+    <h2 style="justify-content:center;color:#4ade80">🏆 PROVINCE LIBERATED!</h2>
+    <p style="font-size:12.5px;opacity:.9;line-height:1.4">You eliminated the 75-zombie horde! This territory is secured and will never spawn zombies again.</p>
+    <label style="font-size:12px;opacity:.85;display:block;text-align:left;margin-top:10px">Rename Your Settlement:</label>
+    <input id="libNameInp" class="inp" maxlength="18" placeholder="New Sanctuary">
+    <label style="font-size:12px;opacity:.85;display:block;text-align:left">Your Faction Name:</label>
+    <input id="libFacInp" class="inp" maxlength="18" placeholder="Survivor Republic">
+    <div class="rowbtn" style="margin-top:10px">
+      <button id="libClaimBtn" style="background:#2d6342;border-color:#89e0a6;padding:10px;font-size:13px">CLAIM PROVINCE</button>
+    </div>
+  </div>
+</div>
+
 <div id="chestModal" class="modal">
   <div class="panel">
     <h2>Storage Chest <button class="cls" id="clsChest">Done</button></h2>
@@ -138,7 +152,7 @@ button{font-family:inherit;cursor:pointer;color:#fff}
 <div id="setModal" class="modal">
   <div class="panel">
     <h2>Settings <button class="cls" id="clsSet">Done</button></h2>
-    <label style="font-size:12px;opacity:.85">Survivor Name (shown above head)</label>
+    <label style="font-size:12px;opacity:.85">Survivor Name</label>
     <input id="nameInp" class="inp" maxlength="14" placeholder="Survivor">
     <div style="font-size:12px;opacity:.85">Difficulty</div>
     <div class="rowbtn" id="diffBtns">
@@ -197,7 +211,7 @@ button{font-family:inherit;cursor:pointer;color:#fff}
 </div>
 
 <div id="end"><button id="rt">RETRY</button><button id="nw">NEW WORLD</button></div>
-<div id="help"><span class="kb-tip">WASD move/drive · Shift run · Space hit/shoot · G bomb · V drive · B build · I bag · U squad · M map · H heal · F light</span><span class="touch-tip">Drag joy to walk/run · Tap bomb/heal · In car: &#9664;/&#9654; + GAS/REV · Tap minimap</span></div>
+<div id="help"><span class="kb-tip">WASD move/drive · Shift run · Space attack · G bomb · V car · B build · I bag · U squad · M map · H heal · F light</span><span class="touch-tip">Drag joy to walk/run · Tap bomb/heal · In car: &#9664;/&#9654; + GAS/REV · Tap minimap</span></div>
 
 <script>
 const cv=document.getElementById('c'),g=cv.getContext('2d'),endBox=document.getElementById('end'),hcEl=document.getElementById('hc'),tcCountEl=document.getElementById('tcCount');
@@ -209,7 +223,8 @@ const footUI=document.getElementById('footUI'),driveUI=document.getElementById('
 const stLeftBtn=document.getElementById('stLeft'),stRightBtn=document.getElementById('stRight');
 const gasBtn=document.getElementById('gasBtn'),revBtn=document.getElementById('revBtn');
 const bldBar=document.getElementById('bldbar'),bplaceBtn=document.getElementById('bplace');
-const setModal=document.getElementById('setModal'),bagModal=document.getElementById('bagModal'),mapModal=document.getElementById('mapModal'),sqdModal=document.getElementById('sqdModal'),chestModal=document.getElementById('chestModal');
+const setModal=document.getElementById('setModal'),bagModal=document.getElementById('bagModal'),mapModal=document.getElementById('mapModal'),sqdModal=document.getElementById('sqdModal'),chestModal=document.getElementById('chestModal'),libModal=document.getElementById('libModal');
+
 const TW=64,TH=32,U=10,WALL_H=36;
 let W,H,ZM=.72;
 const dk=document.createElement('canvas'),dg=dk.getContext('2d');
@@ -235,7 +250,7 @@ try{const s=JSON.parse(localStorage.getItem('dh_best')||'null');if(s)BEST=s}catc
 function saveBest(){if(kills>BEST.k||t>BEST.t){BEST.k=Math.max(BEST.k,kills);BEST.t=Math.max(BEST.t,Math.floor(t));
   try{localStorage.setItem('dh_best',JSON.stringify(BEST))}catch(e){}}}
 
-// ---------- Full Procedural Web Audio Engine + Woodland Ambience & Birds ----------
+// ---------- High Quality Audio Synthesizer (Organic Soft Footsteps) ----------
 const AC=window.AudioContext||window.webkitAudioContext;
 let actx=null,masterGain=null,nbuf=null,rainBuf=null,carOsc=null,carGain=null,rainGain=null,natGain=null;
 let lastAudioSpd=-1,lastAudioRain=-1,lastAudioNat=-1,audioTick=0,lastShotMs=0,birdT=4;
@@ -341,6 +356,7 @@ function groan(vol=.12){
     fl.type='lowpass';fl.frequency.value=280;gn.gain.setValueAtTime(.001,t);gn.gain.linearRampToValueAtTime(vol,t+.08);gn.gain.exponentialRampToValueAtTime(.001,t+.46);
     o.connect(fl);fl.connect(gn);gn.connect(masterGain);o.start(t);o.stop(t+.48)}catch(e){}
 }
+
 const sfx={
   swing:()=>{noise(.08,.16,1200);tone(250,95,.07,'triangle',.16)},
   shoot:(quieter=false)=>{
@@ -359,10 +375,16 @@ const sfx={
   heal:()=>{tone(420,760,.16,'sine',.18);setTimeout(()=>tone(640,960,.14,'sine',.14),70)},
   boom:()=>{noise(.45,.4,260,'lowpass');tone(90,30,.4,'sawtooth',.3)},
   spit:()=>{tone(320,120,.18,'sine',.14);noise(.08,.1,700)},
-  step:(swim,tileT)=>{if(swim)noise(.08,.11,600);else if(tileT=='a'||tileT=='p'||tileT=='f')tone(155,75,.035,'triangle',.09);else noise(.04,.09,380,'lowpass')}
+  // Soft, smooth, realistic organic footstep
+  step:(swim,tileT)=>{
+    if(CFG.muted||!actx||actx.state!=='running')return;
+    if(swim)noise(.06,.04,450,'bandpass');
+    else if(tileT=='a'||tileT=='p'||tileT=='f')noise(.022,.028,480,'lowpass');
+    else noise(.032,.024,260,'lowpass');
+  }
 };
 
-// ---------- backpack, electronics, stackable items & crafting ----------
+// ---------- Items & Expanded Recipes ----------
 const ITEMS={
   axe:{n:'Axe',ic:'🪓',cat:'wpn'},gun:{n:'Pistol',ic:'🔫',cat:'wpn'},shotgun:{n:'Shotgun',ic:'💥',cat:'wpn'},
   molotov:{n:'Molotov',ic:'🍾',cat:'thw'},bomb:{n:'Pipe Bomb',ic:'💣',cat:'thw'},
@@ -400,7 +422,8 @@ function getDateInfo(){
 let LAST_COLD=false;
 function isColdNow(){return getDateInfo().cold}
 
-// ---------- 4096x4096 CONTINENT · 450 CITIES · 24 NATIONS ----------
+// ---------- Player Faction & World Setup ----------
+let FACTION={name:'Survivor Republic',col:'#22c55e',cities:[]};
 let SEED=+(new URLSearchParams(location.search).get('seed'))||Math.floor(Math.random()*1e6);
 const REG=128,GRID=32,WORLD=REG*GRID;
 let TC=new Map(),NBC={},RDC={},MOD={},APTS={},BBOX={},TL=[],EXPLORED={},CITIES=[],NATIONS=[],CHESTS={};
@@ -477,7 +500,8 @@ function makeBuilding(hid,hx,hy,w,d,south){
       if(i>0&&hash(rx*7+i,ry*11+i)<.12&&houses.length>6)continue;
       const[hx,hy,w,d,so]=specs[i];houses.push(makeBuilding(k+'_'+i,hx,hy,w,d,so));
     }
-    const city={id,rx,ry,cx,cy,name,nat:0,isCap:false,x0:cx-42,x1:cx+42,y0:cy-24,y1:cy+24,houses,roads,sws};
+    // Added 75 kill province liberation counter and custom owner properties
+    const city={id,rx,ry,cx,cy,name,nat:0,isCap:false,x0:cx-42,x1:cx+42,y0:cy-24,y1:cy+24,houses,roads,sws,kills:0,cleared:false,owner:null,customName:null};
     CITIES.push(city);NBC[k]=city;
   }
 
@@ -840,7 +864,7 @@ for(let k=0;k<TREE_SPECS.length;k++){
 
 // ---------- Full Global Game State ----------
 let P,Z=[],VEH=[],DROPS=[],PARTS=[],FLOATS=[],BULS=[],WEATHER=[],RECRUITS=[],FIRES=[],TRACKS=[],THROWS=[];
-let kills=0,t=0,spawnT=2.5,over=false,FL=true,HR=12,shake=0,lastDay=1,activeChest=null;
+let kills=0,t=0,spawnT=2.5,over=false,FL=true,HR=12,shake=0,lastDay=1,activeChest=null,libCityTarget=null;
 let bMat='w',bPiece='house',bldOn=false,paused=false,WP=null,lastStep=0,zGroanT=2;
 let rainOn=false,rainTimer=45+Math.random()*75,visitedRecruitCities=new Set();
 let mmAX=0,mmAY=0,mmDirty=true,mmOverlayT=0;
@@ -883,9 +907,21 @@ function syncUI(){
   if(P.veh){bldOn=false;bldBar.style.display='none'}
 }
 
+// Fixed Dynamic Ground Tracks: visible footprints & tire treads across all surfaces
+let trackSide=false;
 function addTrack(x,y,isCar=false,ang=0){
-  TRACKS.push({x,y,isCar,ang,t:18});
-  if(TRACKS.length>80)TRACKS.shift();
+  const c=tileAt(x,y);if(c.t=='w')return;
+  const cold=isColdNow();
+  const col=cold?'rgba(145,170,190,0.55)':(c.t=='a'||c.t=='p'?'rgba(20,20,20,0.35)':'rgba(38,28,16,0.48)');
+  if(isCar){
+    TRACKS.push({x,y,isCar:true,ang,col,life:25});
+  }else{
+    trackSide=!trackSide;
+    const perp=ang+Math.PI/2;
+    const ox=Math.cos(perp)*(trackSide?.12:-.12),oy=Math.sin(perp)*(trackSide?.12:-.12);
+    TRACKS.push({x:x+ox,y:y+oy,isCar:false,ang,col,life:20});
+  }
+  if(TRACKS.length>120)TRACKS.shift();
 }
 
 function alertZombies(x,y,rad){
@@ -900,9 +936,11 @@ function saveGame(){
   try{
     const data={
       seed:SEED,t,kills,
+      faction:FACTION,
       p:{x:P.x,y:P.y,hp:P.hp,arm:P.arm,stam:P.stam,wpn:P.wpn,inv:P.inv,temp:P.temp},
       mods:Array.from(Object.entries(MOD)),
       chests:Array.from(Object.entries(CHESTS)),
+      cities:CITIES.map(c=>({id:c.id,kills:c.kills,cleared:c.cleared,owner:c.owner,customName:c.customName})),
       recruits:RECRUITS.map(r=>({id:r.id,recruited:r.recruited,hp:r.hp,inv:r.inv,mode:r.mode,autoTask:r.autoTask,wpn:r.wpn}))
     };
     localStorage.setItem('dh_savegame',JSON.stringify(data));
@@ -915,7 +953,14 @@ function loadGame(){
     const raw=localStorage.getItem('dh_savegame');if(!raw)return false;
     const d=JSON.parse(raw);
     SEED=d.seed;t=d.t;kills=d.kills;
+    if(d.faction)FACTION=d.faction;
     buildWorldCities();
+    if(d.cities){
+      d.cities.forEach(sc=>{
+        const c=CITIES.find(x=>x.id==sc.id);
+        if(c)Object.assign(c,sc);
+      });
+    }
     MOD={};for(const[k,v]of d.mods)MOD[k]=v;
     CHESTS={};for(const[k,v]of d.chests)CHESTS[k]=v;
     Object.assign(P,d.p);P.z=tileAt(P.x,P.y).H*U;
@@ -927,9 +972,9 @@ function loadGame(){
   }catch(e){return false}
 }
 
-// ---------- Full Reset Routine ----------
+// ---------- Full Reset Routine & Initial Wilderness Spawning ----------
 function reset(newWorld=false){
-  if(newWorld){localStorage.removeItem('dh_savegame');SEED=Math.floor(Math.random()*1e6)}
+  if(newWorld){localStorage.removeItem('dh_savegame');SEED=Math.floor(Math.random()*1e6);FACTION={name:'Survivor Republic',col:'#22c55e',cities:[]}}
   TC.clear();MOD={};APTS={};BBOX={};TL=[];EXPLORED={};CH.clear();WP=null;CHESTS={};
   FIRES=[];TRACKS=[];THROWS=[];visitedRecruitCities.clear();
   buildWorldCities();
@@ -944,7 +989,14 @@ function reset(newWorld=false){
   VEH=[{id:'jeep0',type:'jeep',x:jx,y:jy,ang:0.3,spd:0,steer:0,fuel:100,maxFuel:100,col:'#3e4c38',inv:[{id:'gas',qty:1},{id:'band',qty:1}]}];
   RECRUITS=[];Z=[];DROPS=[];PARTS=[];FLOATS=[];BULS=[];WEATHER=[];
   for(let i=0;i<40;i++)WEATHER.push({x:Math.random()*1000,y:Math.random()*600,v:1+Math.random()*.45});
-  kills=0;t=0;spawnT=2.5;over=false;shake=0;lastDay=1;lastStep=0;rainOn=false;rainTimer=40+Math.random()*55;
+
+  // Seed initial wilderness zombies far from starting position (no spawning right on top of player!)
+  for(let i=0;i<18;i++){
+    const ang=Math.random()*6.28,dist=28+Math.random()*35;
+    spawnZombieAt(x+Math.cos(ang)*dist,y+Math.sin(ang)*dist);
+  }
+
+  kills=0;t=0;spawnT=3.5;over=false;shake=0;lastDay=1;lastStep=0;rainOn=false;rainTimer=40+Math.random()*55;
   endBox.style.display='none';syncUI();bakeMinimapBuffer();
 }
 
@@ -974,11 +1026,13 @@ function spawnCitySurvivor(city){
   if(RECRUITS.length>=3||!city||visitedRecruitCities.has(city.id))return;
   visitedRecruitCities.add(city.id);
   const id=RECRUITS.length,prof=RECRUIT_PROFILES[id],sx0=city.cx+.5,sy0=city.cy+.5;
-  RECRUITS.push({id,name:prof[0],col:prof[1],x:sx0,y:sy0,fx:0,fy:1,walk:0,cd:0,workT:0,
-    hp:100,recruited:false,mode:'follow',autoTask:true,status:'Fighting!',wx:sx0,wy:sy0,
+  RECRUITS.push({id,name:prof[0],col:prof[1],x:sx0,y:sy0,fx:0,fy:1,walk:0,cd:0,workT:0,scanT:0,
+    hp:100,recruited:false,hasMovedWithPlayer:false,mode:'follow',autoTask:true,status:'Fighting!',wx:sx0,wy:sy0,
     inv:[],tar:null,wpn:'gun',inVeh:null});
-  for(let i=0;i<5;i++){
-    const a=(i/5)*Math.PI*2+Math.random()*.4,d=3.2+Math.random()*1.8;
+
+  // Spawn street horde around unrecruited companion
+  for(let i=0;i<7;i++){
+    const a=(i/7)*Math.PI*2+Math.random()*.4,d=3.2+Math.random()*2.2;
     spawnZombieAt(sx0+Math.cos(a)*d,sy0+Math.sin(a)*d);
   }
   addFloat(P.x,P.y,prof[0]+' is fighting in '+city.name+'!','#ffd27a');
@@ -987,17 +1041,31 @@ function spawnCitySurvivor(city){
 function nearUnrecruited(){return RECRUITS.find(r=>!r.recruited&&Math.hypot(r.x-P.x,r.y-P.y)<3.2)||null}
 function nearVehicle(){if(P.veh)return P.veh;return VEH.find(v=>Math.hypot(v.x-P.x,v.y-P.y)<2.2)||null}
 
-// ---------- Full Squad Modal with Commands & Loot Transfer ----------
+// Province Liberation Modal Submit
+document.getElementById('libClaimBtn').onclick=()=>{
+  if(libCityTarget){
+    const sName=document.getElementById('libNameInp').value.trim()||libCityTarget.name;
+    const fName=document.getElementById('libFacInp').value.trim()||FACTION.name;
+    libCityTarget.customName=sName;libCityTarget.name=sName;
+    FACTION.name=fName;
+    if(!FACTION.cities.includes(libCityTarget.id))FACTION.cities.push(libCityTarget.id);
+    addFloat(P.x,P.y,'🏛️ '+sName+' joins '+fName+'!','#8ef59a');
+    sfx.heal();bakeMinimapBuffer();worldCacheCold=null;
+  }
+  libModal.style.display='none';paused=false;resetInputs();
+};
+
+// ---------- Full Squad Management Modal ----------
 function renderSquad(){
   const sl=document.getElementById('sqdList');sl.innerHTML='';
   const mine=RECRUITS.filter(r=>r.recruited);
-  if(!mine.length){sl.innerHTML='<div style="opacity:.75;font-size:12px">Rescue survivors fighting hordes in the center of the first 3 cities you visit!</div>';return}
+  if(!mine.length){sl.innerHTML='<div style="opacity:.75;font-size:12px">Rescue survivors fighting hordes in city centers to recruit them!</div>';return}
   for(const r of mine){
     const card=document.createElement('div');card.className='sqcard';
     card.innerHTML=`<div class="sqhead"><span>${r.name} · 🔫 Armed</span><span style="font-size:11px;color:#ffd27a">${r.status}</span></div>`;
     const acts=document.createElement('div');acts.className='sqacts';
     const bFol=document.createElement('button');bFol.textContent='Follow';bFol.className=r.mode=='follow'?'on':'';
-    bFol.onclick=()=>{r.mode='follow';r.status='Following';renderSquad()};
+    bFol.onclick=()=>{r.mode='follow';r.tar=null;r.status='Following';renderSquad()};
     const bWait=document.createElement('button');bWait.textContent='Wait';bWait.className=r.mode=='wait'?'on':'';
     bWait.onclick=()=>{r.mode='wait';r.wx=r.x;r.wy=r.y;r.tar=null;r.status='Waiting';renderSquad()};
     const bAuto=document.createElement('button');bAuto.textContent='Gather: '+(r.autoTask?'ON':'OFF');bAuto.className=r.autoTask?'on':'';
@@ -1093,7 +1161,7 @@ function renderChestUI(){
   }
 }
 
-// ---------- General Feedback & Movement ----------
+// ---------- Feedback & General Physics ----------
 function burst(x,y,z,col,n=6,sp=2.4){
   if(PARTS.length>90)PARTS.splice(0,n);
   for(let i=0;i<n;i++){
@@ -1134,11 +1202,14 @@ function toggleDrive(){
   }
 }
 
-// ---------- ULTRA-TIGHT SQUAD FORMATION + AUTO-GATHER AI ----------
+// ---------- FIXED LAG-FREE COMPANION AI (NO WANDERING INTO HOUSES) ----------
 function updateRecruits(dt){
+  const playerMoving=Math.hypot(P.vx,P.vy)>.08;
+
   for(const r of RECRUITS){
-    r.cd=Math.max(0,r.cd-dt);r.workT=Math.max(0,r.workT-dt);
-    const rc=tileAt(r.x,r.y),rOutside=!rc.hid;
+    r.cd=Math.max(0,r.cd-dt);
+    r.workT=Math.max(0,r.workT-dt);
+    r.scanT=Math.max(0,(r.scanT||0)-dt);
 
     if(r.inVeh){
       r.x=r.inVeh.x;r.y=r.inVeh.y;r.fx=Math.cos(r.inVeh.ang);r.fy=Math.sin(r.inVeh.ang);
@@ -1160,37 +1231,45 @@ function updateRecruits(dt){
       continue;
     }
 
-    // Close fire support
+    // Companion does not move until player moves
+    if(!r.hasMovedWithPlayer){
+      if(playerMoving)r.hasMovedWithPlayer=true;
+      else{r.status='Standing By';continue}
+    }
+
+    // Close fire support against zombies
     let nz=null,nzd=4.8;
-    if(rOutside){
-      for(const z of Z){
-        const d=Math.hypot(z.x-r.x,z.y-r.y);
-        if(d>=nzd||tileAt(z.x,z.y).hid||!hasLOS(r.x,r.y,z.x,z.y))continue;
-        nzd=d;nz=z;
-      }
+    for(const z of Z){
+      const d=Math.hypot(z.x-r.x,z.y-r.y);
+      if(d<nzd&&hasLOS(r.x,r.y,z.x,z.y)){nzd=d;nz=z}
     }
     if(nz){
       const dx=nz.x-r.x,dy=nz.y-r.y,dl=Math.hypot(dx,dy)||1;
-      r.fx=dx/dl;r.fy=dy/dl;r.status='Shooting';
+      r.fx=dx/dl;r.fy=dy/dl;r.status='Cover Fire';
       if(r.cd<=0){
-        r.cd=1.15;sfx.shoot(true);
+        r.cd=1.1;sfx.shoot(true);
         BULS.push({x:r.x+r.fx*.45,y:r.y+r.fy*.45,vx:r.fx*20,vy:r.fy*20,t:.45,dmg:1.2});
         burst(r.x+r.fx*.6,r.y+r.fy*.6,20,'#ffe082',2,1.6);
       }
       continue;
     }
 
-    // Auto-gather resource routine
+    // Fixed Lag-Free Auto-Gather (Only scans outdoors, runs every 1.5s, no house wandering)
     const ax=r.mode=='wait'?r.wx:P.x,ay=r.mode=='wait'?r.wy:P.y;
-    if(r.autoTask&&Math.hypot(r.x-ax,r.y-ay)<10&&rOutside){
-      if(r.tar){const tc=T(r.tar.x,r.tar.y);if(tc.o!=r.tar.type)r.tar=null}
-      if(!r.tar){
-        let best=null,bd=9.5;
-        const bx0=Math.floor(ax),by0=Math.floor(ay);
-        for(let yy=by0-8;yy<=by0+8;yy++)for(let xx=bx0-8;xx<=bx0+8;xx++){
-          const c=T(xx,yy);if(c.o!='K'&&c.o!='KE'&&c.o!='R'&&c.o!='Y')continue;
+    if(r.autoTask&&Math.hypot(r.x-ax,r.y-ay)<9&&!tileAt(r.x,r.y).hid){
+      if(r.tar){
+        const tc=T(r.tar.x,r.tar.y);
+        if(tc.o!=r.tar.type||tc.hid)r.tar=null;
+      }
+      if(!r.tar&&r.scanT<=0){
+        r.scanT=1.4; // Periodic scan (prevents heavy per-frame loop lag)
+        let best=null,bd=7.5;
+        const bx0=Math.floor(r.x),by0=Math.floor(r.y);
+        for(let yy=by0-5;yy<=by0+5;yy++)for(let xx=bx0-5;xx<=bx0+5;xx++){
+          const c=T(xx,yy);
+          if(c.hid||(c.o!='K'&&c.o!='KE'&&c.o!='R'&&c.o!='Y'))continue;
           const d=Math.hypot(xx+.5-r.x,yy+.5-r.y);
-          if(d<bd){bd=d;best={x:xx,y:yy,type:c.o}}
+          if(d<bd&&hasLOS(r.x,r.y,xx+.5,yy+.5)){bd=d;best={x:xx,y:yy,type:c.o}}
         }
         r.tar=best;
       }
@@ -1199,7 +1278,7 @@ function updateRecruits(dt){
         const reach=(r.tar.type=='Y')?2.1:1.6;
         if(d>reach){
           r.fx=dx/d;r.fy=dy/d;move(r,dx,dy,dt,2.7,true);r.walk+=dt*2.2;
-          r.status=(r.tar.type=='Y')?'To Tree':(r.tar.type=='R')?'To Rock':'To Box';
+          r.status=(r.tar.type=='Y')?'To Tree':(r.tar.type=='R')?'To Rock':'To Crate';
         }else{
           const tc=T(r.tar.x,r.tar.y);
           r.status=(tc.o=='Y')?'Chopping':(tc.o=='R')?'Mining':'Looting';
@@ -1209,7 +1288,7 @@ function updateRecruits(dt){
               burst(tx,ty,tc.H*U,'#4f6e34',5,2.4);r.tar=null;
             }else if(tc.o=='R'){
               r.workT=.7;tc.rhp=(tc.rhp??2)-1;burst(tx,ty,tc.H*U,'#8c887e',4,2);
-              if(tc.rhp<=0){addItem(r.inv,'stone',2);setMod(tc,{o:'',t:'c',top:'#4c4943',side:'#3b3833',cl:null,rh:0});r.tar=null}
+              if(tc.rhp<=0){addItem(r.inv,'stone',2);setMod(tc,{o:'',t:'c',rh:0});r.tar=null}
             }else if(tc.o=='KE'||tc.o=='K'){
               r.workT=.4;setMod(tc,{o:''});
               if(tc.o=='KE'){addItem(r.inv,'metal',2);if(Math.random()<.6)addItem(r.inv,'elec',2)}
@@ -1222,7 +1301,7 @@ function updateRecruits(dt){
       }
     }
 
-    // Tight shoulder formation following (0.65-0.95 tiles)
+    // Smooth Tight Shoulder Formation (0.65-0.95 tiles, avoids teleport glitches)
     if(r.mode=='follow'){
       const perpX=-P.fy,perpY=P.fx;
       let targetX=P.x,targetY=P.y;
@@ -1231,9 +1310,9 @@ function updateRecruits(dt){
       else{targetX=P.x-P.fx*0.9;targetY=P.y-P.fy*0.9}
 
       const dx=targetX-r.x,dy=targetY-r.y,dist=Math.hypot(dx,dy);
-      if(dist>9.0){
-        r.x=targetX;r.y=targetY;
-      }else if(dist>0.28){
+      if(dist>16.0){
+        r.x=targetX;r.y=targetY; // Only catch-up snap if miles away in vehicle
+      }else if(dist>0.3){
         r.fx=dx/dist;r.fy=dy/dist;
         const speed=dist>2.0?4.6:(P.run?4.25:2.55);
         move(r,dx,dy,dt,speed,true);
@@ -1407,8 +1486,25 @@ function swing(){
       if(ok(z.x,z.y+dy*k,false,false))z.y+=dy*k;
       burst(z.x,z.y,tileAt(z.x,z.y).H*U,'#731919',7,2.8);
       if(dmg>2)addFloat(z.x,z.y,'HEADSHOT!','#ffe066');
+
       if(z.hp<=0){
         sfx.kill();burst(z.x,z.y,tileAt(z.x,z.y).H*U,'#3e4d32',8,3.2);
+
+        // Check 75-kill province liberation
+        const ncity=nearestCity(z.x,z.y);
+        if(ncity&&!ncity.cleared&&z.x>=ncity.x0-6&&z.x<=ncity.x1+6&&z.y>=ncity.y0-6&&z.y<=ncity.y1+6){
+          ncity.kills++;
+          if(ncity.kills<75){
+            addFloat(z.x,z.y,ncity.name+' ['+ncity.kills+'/75 Cleared]','#ffd27a');
+          }else{
+            ncity.cleared=true;ncity.owner='player';
+            libCityTarget=ncity;libModal.style.display='flex';paused=true;resetInputs();
+            document.getElementById('libNameInp').value=ncity.name;
+            document.getElementById('libFacInp').value=FACTION.name;
+            sfx.heal();
+          }
+        }
+
         if(z.tp=='boss'){dropLoot(z.x,z.y,'shotgun',1);dropLoot(z.x,z.y,'shells',12);dropLoot(z.x,z.y,'armor',1)}
         else if(z.tp=='b'){dropLoot(z.x,z.y,'band',1);dropLoot(z.x,z.y,'metal',2)}
         else if(Math.random()<.38){
@@ -1464,7 +1560,7 @@ function useHeal(){
   P.hp=Math.min(100,P.hp+40);syncUI();sfx.heal();
   burst(P.x,P.y,P.z,'#6fd47e',10,2.2);addFloat(P.x,P.y,'+40 HP','#6fd47e');
 }
-  // ---------- Simulation Update Loop ----------
+  // ---------- Simulation Loop & City Horde Spawning ----------
 let hudProvCache={x:-999,y:-999,prov:null};
 
 function update(dt){
@@ -1485,7 +1581,7 @@ function update(dt){
     P.temp=Math.min(100,P.temp+dt*(nearHeat?18:8));
   }
 
-  // City survivor spawning in center of first 3 cities
+  // City survivor triggers
   const nc=nearestCity(P.x,P.y);
   if(nc&&P.x>=nc.x0-6&&P.x<=nc.x1+6&&P.y>=nc.y0-6&&P.y<=nc.y1+6)spawnCitySurvivor(nc);
 
@@ -1511,7 +1607,7 @@ function update(dt){
     }
   }
 
-  // Active Molotov & Ground Fire Hazards
+  // Molotov Ground Fires
   for(let i=FIRES.length-1;i>=0;i--){
     const f=FIRES[i];f.t-=dt;
     if(Math.random()<.3)burst(f.x,f.y,tileAt(f.x,f.y).H*U,'#ff8c00',2,1.2);
@@ -1536,38 +1632,30 @@ function update(dt){
     }
   }
 
-  const dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+jv.x;
-  const dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+jv.y;
-  const vx=dx+dy,vy=dy-dx;
-
+  // Vehicle Physics & Controls
   if(P.veh){
     const v=P.veh;
-    P.stam=Math.min(100,P.stam+26*dt);if(P.stam>=25)P.exh=false;P.run=false;
+    P.stam=Math.min(100,P.stam+26*dt);P.run=false;
     const kbAcc=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0);
     const acc=kbAcc||(gasHeld?1:0)-(revHeld?1:0);
     const kbSt=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);
     const stInput=kbSt||((stRightHeld?1:0)-(stLeftHeld?1:0));
 
-    const targetSteer=stInput*.40;
-    v.steer+=(targetSteer-v.steer)*Math.min(1,dt*5.5);
-
+    v.steer+=(stInput*.40-v.steer)*Math.min(1,dt*5.5);
     if(v.fuel>0){
       if(acc>0)v.spd+=acc*6.8*dt;else if(acc<0)v.spd+=acc*6.0*dt;else v.spd*=Math.pow(.18,dt);
       v.spd=Math.max(-2.6,Math.min(5.4,v.spd));
-      if(Math.abs(v.spd)>.18){
-        const spdFactor=Math.min(1,Math.abs(v.spd)/2.6);
-        v.ang+=v.steer*2.1*spdFactor*dt*(v.spd>=0?1:-1);
-      }
+      if(Math.abs(v.spd)>.18){v.ang+=v.steer*2.1*Math.min(1,Math.abs(v.spd)/2.6)*dt*(v.spd>=0?1:-1)}
       v.fuel=Math.max(0,v.fuel-Math.abs(v.spd)*dt*.1);
     }else v.spd*=Math.pow(.15,dt);
 
     const mvx=Math.cos(v.ang)*v.spd*dt,mvy=Math.sin(v.ang)*v.spd*dt;
     if(ok(v.x+mvx,v.y,true,true))v.x+=mvx;else v.spd*=.25;
     if(ok(v.x,v.y+mvy,true,true))v.y+=mvy;else v.spd*=.25;
-    P.x=v.x;P.y=v.y;P.fx=Math.cos(v.ang);P.fy=Math.sin(v.ang);P.z=tileAt(P.x,P.y).H*U;P.swim=false;
-    if(Math.abs(v.spd)>0.8&&Math.random()<.25)addTrack(v.x,v.y,true,v.ang);
+    P.x=v.x;P.y=v.y;P.fx=Math.cos(v.ang);P.fy=Math.sin(v.ang);P.z=tileAt(P.x,P.y).H*U;
+    if(Math.abs(v.spd)>0.8&&Math.random()<.35)addTrack(v.x,v.y,true,v.ang);
 
-    // Car knocks down trees on contact
+    // Car ramming trees & zombies
     if(Math.abs(v.spd)>.8){
       const fx=v.x+Math.cos(v.ang)*1.2,fy=v.y+Math.sin(v.ang)*1.2,tc=tileAt(fx,fy);
       if(tc.o=='Y'){
@@ -1589,16 +1677,21 @@ function update(dt){
       Z=Z.filter(z=>z.hp>0);
     }
   }else{
+    // On-Foot Movement
     updateAmbientAudio(0,rainOn,insideNow,inWoods,dt);
     P.swim=tileAt(P.x,P.y).t=='w';
-    const moving=!!(vx||vy);
+    const dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+jv.x;
+    const dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+jv.y;
+    const vx=dx+dy,vy=dy-dx,moving=!!(vx||vy);
     const wantRun=!!keys.shift||(joy&&jv.mag>=.70);
+
     if(moving&&wantRun&&!P.swim&&!P.exh&&P.stam>0){
       P.run=true;P.stam=Math.max(0,P.stam-2.0*dt);if(P.stam<=0)P.exh=true;
       if(Math.random()<.08)alertZombies(P.x,P.y,7);
     }else{
       P.run=false;P.stam=Math.min(100,P.stam+(moving?9:20)*dt);if(P.exh&&P.stam>=22)P.exh=false;
     }
+
     const targetSp=P.swim?2.05:(P.run?4.25:2.45);
     if(moving){
       const l=Math.hypot(vx,vy),tx=vx/l,ty=vy/l;
@@ -1606,9 +1699,13 @@ function update(dt){
       const fl=Math.hypot(P.fx,P.fy)||1;P.fx/=fl;P.fy/=fl;
       P.vx+=(tx*targetSp-P.vx)*Math.min(1,dt*11);P.vy+=(ty*targetSp-P.vy)*Math.min(1,dt*11);
       P.walk+=dt*(P.swim?1.6:(P.run?3.2:2.1));
-      const stp=Math.floor(P.walk*1.85);if(stp!==lastStep){lastStep=stp;sfx.step(P.swim,tileAt(P.x,P.y).t)}
-      if(cold&&Math.random()<.15)addTrack(P.x,P.y,false);
+      const stp=Math.floor(P.walk*1.85);
+      if(stp!==lastStep){
+        lastStep=stp;sfx.step(P.swim,tileAt(P.x,P.y).t);
+        addTrack(P.x,P.y,false,Math.atan2(P.fy,P.fx));
+      }
     }else{P.vx*=Math.pow(.02,dt);P.vy*=Math.pow(.02,dt)}
+
     if(Math.hypot(P.vx,P.vy)>.05)move(P,P.vx,P.vy,dt,Math.hypot(P.vx,P.vy),true);
     const tz=P.swim?-5:tileAt(P.x,P.y).H*U;P.z+=(tz-P.z)*Math.min(1,dt*12);
   }
@@ -1625,7 +1722,7 @@ function update(dt){
     }
   }
 
-  // Picking Berry / Bandage Bush
+  // Picking Berry Bush
   if(!P.veh&&ct.o=='U'){
     setMod(ct,{o:''});addItem(P.inv,'band',1);syncUI();sfx.pick();
     burst(ct.x+.5,ct.y+.5,ct.H*U,'#b83535',5,2);addFloat(P.x,P.y,'+1 Bandage','#8ef59a');
@@ -1649,17 +1746,29 @@ function update(dt){
     }
   }
 
-  // Zombie Spawning
+  // FIXED ZOMBIE SPAWNING: No spawning on top of player. Wilderness spawns far; Liberated cities spawn ZERO.
   spawnT-=dt;
-  const nl=lightNow(),cap=CFG.diff=='peaceful'?8:(nl<.3?18:11+Math.min(6,day));
-  if(spawnT<=0&&Z.length<cap){
-    spawnT=Math.max(1,(nl<.3?2.2:3.8)-t/150);
-    spawnZombieAt(P.x+(Math.random()-.5)*26,P.y+(Math.random()-.5)*26);
+  const inCityNow=nc&&(P.x>=nc.x0-6&&P.x<=nc.x1+6&&P.y>=nc.y0-6&&P.y<=nc.y1+6);
+  if(spawnT<=0){
+    spawnT=3.5;
+    if(inCityNow){
+      // City horde spawning (if NOT liberated)
+      if(!nc.cleared&&Z.filter(z=>Math.hypot(z.x-nc.cx,z.y-nc.cy)<38).length<16){
+        const sx0=nc.x0+Math.random()*(nc.x1-nc.x0),sy0=nc.y0+Math.random()*(nc.y1-nc.y0);
+        if(Math.hypot(sx0-P.x,sy0-P.y)>10)spawnZombieAt(sx0,sy0);
+      }
+    }else{
+      // Wilderness spawning scattered far away in the woods (25 to 45 tiles away)
+      if(Z.length<14){
+        const ang=Math.random()*6.28,dist=25+Math.random()*20;
+        spawnZombieAt(P.x+Math.cos(ang)*dist,P.y+Math.sin(ang)*dist);
+      }
+    }
   }
 
-  // Zombie AI
+  // Zombie AI (Breaching removed - zombies path normally)
   let nearZD=99;
-  Z=Z.filter(z=>Math.hypot(z.x-P.x,z.y-P.y)<36);
+  Z=Z.filter(z=>Math.hypot(z.x-P.x,z.y-P.y)<40);
   for(const z of Z){
     const dx=P.x-z.x,dy=P.y-z.y,d=Math.hypot(dx,dy);z.cd-=dt;z.fl=Math.max(0,z.fl-dt);
     if(d<nearZD)nearZD=d;
@@ -1685,15 +1794,8 @@ function update(dt){
       if(d>.01){z.fx=dx/d;z.fy=dy/d}
       if(d>.75){
         const ox=z.x,oy=z.y;
-        const moved=move(z,dx,dy,dt,z.sp+Math.min(.65,t/240),false);
+        move(z,dx,dy,dt,z.sp+Math.min(.65,t/240),false);
         if(Math.hypot(z.x-ox,z.y-oy)>0.001)z.walk+=dt*z.sp*1.5;
-        if(!moved){
-          const nextT=tileAt(z.x+z.fx*.6,z.y+z.fy*.6);
-          if(nextT.custom&&(nextT.o=='W'||nextT.o=='D'||nextT.o=='SP')){
-            nextT.whp=(nextT.whp||5)-dt*3;sfx.crunch();
-            if(nextT.whp<=0)setMod(nextT,{o:''});
-          }
-        }
       }else if(z.cd<=0&&!P.veh){
         z.cd=.9;
         let rem=z.dmg;if(P.arm>0){const ab=Math.min(P.arm,rem);P.arm-=ab;rem-=ab}
@@ -1720,6 +1822,12 @@ function update(dt){
     }
   }
 
+  // Update Tracks lifetime
+  for(let i=TRACKS.length-1;i>=0;i--){
+    TRACKS[i].life-=dt;
+    if(TRACKS[i].life<=0)TRACKS.splice(i,1);
+  }
+
   for(let i=PARTS.length-1;i>=0;i--){const p=PARTS[i];p.t-=dt;if(p.t<=0){PARTS.splice(i,1);continue}
     p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vz-=95*dt}
   for(let i=FLOATS.length-1;i>=0;i--){const f=FLOATS[i];f.t-=dt;f.z+=26*dt;if(f.t<=0)FLOATS.splice(i,1)}
@@ -1731,7 +1839,7 @@ function update(dt){
   if(P.hp<=0){over=true;saveBest();endBox.style.display='flex'}
 }
 
-// ---------- 20 Hz Minimap & Full Detailed World Map ----------
+// ---------- Minimap & World Map with Player Faction Support ----------
 function bakeMinimapBuffer(){
   const sz=MM_SCALES[mmZoom],step=sz<1.8?2:1,half=Math.ceil(72/sz),cold=isColdNow();
   mmBg.fillStyle='#133552';mmBg.fillRect(0,0,144,144);
@@ -1740,10 +1848,8 @@ function bakeMinimapBuffer(){
     mmBg.fillStyle=mapColor(wx,wy,cold);mmBg.fillRect(px,py,pw,pw);
     if(wx>=0&&wx<WORLD&&wy>=0&&wy<WORLD&&coastDist(wx,wy)>=74){
       const c0=nearestCity(wx,wy);
-      mmBg.globalAlpha=.2;mmBg.fillStyle=NATIONS[c0.nat].col;mmBg.fillRect(px,py,pw,pw);mmBg.globalAlpha=1;
-      if((dx&2)==0){const cR=nearestCity(wx+step,wy),cD=nearestCity(wx,wy+step);
-        if(cR&&c0.nat!==cR.nat){mmBg.fillStyle='#111';mmBg.fillRect(px+pw-1,py,1.5,pw)}
-        if(cD&&c0.nat!==cD.nat){mmBg.fillStyle='#111';mmBg.fillRect(px,py+pw-1,pw,1.5)}}
+      const col=c0.cleared?FACTION.col:NATIONS[c0.nat].col;
+      mmBg.globalAlpha=.22;mmBg.fillStyle=col;mmBg.fillRect(px,py,pw,pw);mmBg.globalAlpha=1;
     }
   }
   mmDirty=false;
@@ -1769,7 +1875,8 @@ function bakeWorldMapCache(){
     wmcBg.fillStyle=mapColor(wx,wy,cold);wmcBg.fillRect(px,py,1,1);
     if(coastDist(wx,wy)>=74){
       const c0=nearestCity(wx,wy);
-      wmcBg.globalAlpha=.26;wmcBg.fillStyle=NATIONS[c0.nat].col;wmcBg.fillRect(px,py,1,1);wmcBg.globalAlpha=1;
+      const col=c0.cleared?FACTION.col:NATIONS[c0.nat].col;
+      wmcBg.globalAlpha=.26;wmcBg.fillStyle=col;wmcBg.fillRect(px,py,1,1);wmcBg.globalAlpha=1;
       if((px&1)==0||(py&1)==0){
         const cR=nearestCity(wx+8,wy),cD=nearestCity(wx,wy+8);
         if((cR&&c0.nat!==cR.nat)||(cD&&c0.nat!==cD.nat)){wmcBg.fillStyle='#111';wmcBg.fillRect(px,py,1,1)}
@@ -1798,7 +1905,8 @@ function renderWorldMapBuffer(){
     wmBg.fillStyle=mapColor(x,y,cold);wmBg.fillRect(sxp,syp,pw,pw);
     if((x&3)==0&&(y&3)==0&&coastDist(x,y)>=74){
       const c0=nearestCity(x,y);
-      wmBg.globalAlpha=.16;wmBg.fillStyle=NATIONS[c0.nat].col;wmBg.fillRect(sxp,syp,pw*4,pw*4);wmBg.globalAlpha=1;
+      const col=c0.cleared?FACTION.col:NATIONS[c0.nat].col;
+      wmBg.globalAlpha=.18;wmBg.fillStyle=col;wmBg.fillRect(sxp,syp,pw*4,pw*4);wmBg.globalAlpha=1;
     }
   }
   wmBufState={cx:wmCX,cy:wmCY,zoom:sc,cold};
@@ -1824,21 +1932,14 @@ function drawWorldMap(rebake=false){
     for(const c of CITIES){
       const sx0=(c.cx-wmCX)*sc+W0/2,sy0=(c.cy-wmCY)*sc+H0/2;
       if(sx0<-50||sx0>W0+50||sy0<-20||sy0>H0+20)continue;
-      if(sc>=0.52||c.isCap){
-        wmg.fillStyle=NATIONS[c.nat].col;wmg.beginPath();wmg.arc(sx0,sy0,c.isCap?4.5:2.8,0,7);wmg.fill();
+      if(sc>=0.52||c.isCap||c.cleared){
+        const col=c.cleared?FACTION.col:NATIONS[c.nat].col;
+        wmg.fillStyle=col;wmg.beginPath();wmg.arc(sx0,sy0,c.isCap?4.5:2.8,0,7);wmg.fill();
         wmg.strokeStyle='#111';wmg.lineWidth=1;wmg.stroke();
-        wmg.fillStyle='#000b';wmg.fillRect(sx0-34,sy0-18,68,12);
-        wmg.fillStyle=c.isCap?'#ffd27a':'#eef3ee';wmg.fillText((c.isCap?'★ ':'')+c.name,sx0,sy0-9);
+        wmg.fillStyle='#000b';wmg.fillRect(sx0-36,sy0-18,72,12);
+        wmg.fillStyle=c.cleared?'#4ade80':(c.isCap?'#ffd27a':'#eef3ee');
+        wmg.fillText((c.cleared?'★ ':'')+(c.customName||c.name),sx0,sy0-9);
       }
-    }
-  }
-  if(sc<0.65){
-    wmg.font='bold 11px system-ui';
-    for(const n of NATIONS){
-      const sx0=(n.cap.cx-wmCX)*sc+W0/2,sy0=(n.cap.cy-wmCY)*sc+H0/2;
-      if(sx0<-70||sx0>W0+70||sy0<-20||sy0>H0+20)continue;
-      wmg.fillStyle='#000c';wmg.fillRect(sx0-50,sy0+6,100,14);
-      wmg.fillStyle=n.col;wmg.fillText(n.name,sx0,sy0+17);
     }
   }
   for(const v of VEH){const vx=(v.x-wmCX)*sc+W0/2,vy=(v.y-wmCY)*sc+H0/2;
@@ -1934,7 +2035,6 @@ function drawDoor(c){
   }
 }
 
-// 3D Jeep with Passenger Heads Inside Cabin
 function proj3(v,gz,lx,ly,lz){const ca=Math.cos(v.ang),sa=Math.sin(v.ang),wx=v.x+lx*ca-ly*sa,wy=v.y+lx*sa+ly*ca;return[sx(wx,wy),sy_(wx,wy)-gz-lz]}
 function box3(v,gz,x0,x1,y0,y1,z0,z1,topC,sideA,sideB){
   const ca=Math.cos(v.ang),sa=Math.sin(v.ang),p=(x,y,z)=>proj3(v,gz,x,y,z);
@@ -1973,7 +2073,6 @@ function drawJeep(v){
     const[hx,hy]=proj3(v,gz,1.14,ly,11);g.fillStyle=P.veh==v?'#fff3a1':'#8e969c';g.beginPath();g.arc(hx,hy,3,0,7);g.fill();
     const[tx,ty]=proj3(v,gz,-1.14,ly,11);g.fillStyle='#9c2622';g.beginPath();g.arc(tx,ty,2.4,0,7);g.fill();
   }
-  // Draw player & recruit heads inside vehicle
   if(P.veh==v){
     const[px,py]=proj3(v,gz,-.1,-.2,22);
     g.fillStyle='#c9a27e';g.beginPath();g.arc(px,py,4,0,7);g.fill();
@@ -1987,7 +2086,6 @@ function drawJeep(v){
   }
 }
 
-// Full Person Renderer (Player, Companions, Mutant Zombies)
 function person(e,body,head,z,kind){
   const isP=kind=='p',isR=kind=='r',swim=isP&&e.swim,run=isP&&e.run;
   const idleBreathe=Math.sin(performance.now()/450)*.6;
@@ -2115,7 +2213,7 @@ function darkness(lamps,inHid){
   if(FL||P.veh){g.globalAlpha=.06*a;g.fillStyle='#ffe9a8';g.fillRect(0,0,W,H);g.globalAlpha=1}
 }
 
-// Master Drawing Pipeline
+// Master Isometric Render Pass
 const hidden=(c,x,y)=>{if(c.o!='R'||Math.abs(x-P.x)+Math.abs(y-P.y)<9)return false;const a=T(x+1,y),b=T(x,y+1),d=T(x+1,y+1);return a.o=='R'&&b.o=='R'&&d.o=='R'&&a.rh>=c.rh&&b.rh>=c.rh&&d.rh>=c.rh};
 
 function draw(){
@@ -2135,11 +2233,17 @@ function draw(){
     if(X>cx1||X+512<cx0||Y>cy1||Y+280<cy0)continue;g.drawImage(chunk(cx,cy),X,Y);
   }
 
-  // Draw Ground Footprints & Tire Tracks
+  // Draw Fixed Dynamic Ground Tracks (Footprints & Tire Treads)
   for(const tr of TRACKS){
     const X=sx(tr.x,tr.y),Y=sy_(tr.x,tr.y)-tileAt(tr.x,tr.y).H*U;
-    g.fillStyle=cold?'rgba(160,180,195,0.4)':'rgba(40,30,20,0.3)';
-    g.beginPath();g.ellipse(X,Y,tr.isCar?8:3,tr.isCar?4:1.6,tr.ang,0,7);g.fill();
+    g.save();g.translate(X,Y);g.rotate(tr.ang);
+    g.fillStyle=tr.col;
+    if(tr.isCar){
+      g.fillRect(-4,-2,8,2);g.fillRect(-4,1,8,2);
+    }else{
+      g.beginPath();g.ellipse(0,0,2.6,1.4,0,0,7);g.fill();
+    }
+    g.restore();
   }
 
   for(let y=py-R;y<=py+R;y++)for(let x=px-R;x<=px+R;x++){
@@ -2264,7 +2368,6 @@ function draw(){
         }
         g.restore();g.globalAlpha=1;
       }
-      // 3D Roofs with Gables & Chimneys
       if(c.hid&&c.hid!==inHid&&c.rz>0){
         const bld=BBOX[c.hid];
         g.save();g.translate(0,-h-c.rz);const rc=cold?'#c8d4dc':(c.rcol||'#332924');
@@ -2346,7 +2449,7 @@ function draw(){
     g.fillStyle='rgba(255,255,255,.42)';g.beginPath();g.arc(joy.x+(l?dx/l*cl:0),joy.y+(l?dy/l*cl:0),18,0,7);g.fill();
   }
 
-  // HUD Pass
+  // HUD Pass with Faction & Province Liberation Info
   const prov=hudProvCache.prov||nearestCity(P.x,P.y),nat=NATIONS[prov.nat];
   g.fillStyle='#0009';g.fillRect(10,10,286,P.veh?102:88);
   g.fillStyle='#3a3a3a';g.fillRect(18,17,270,10);
@@ -2361,11 +2464,12 @@ function draw(){
   g.fillText(CFG.name+' · HP '+Math.max(0,P.hp|0)+(P.arm>0?' +🛡️'+P.arm:'')+' · ❄️ '+(P.temp|0)+'%',22,25.5);
   g.font='11.5px system-ui';
   g.fillText('K:'+kills+' 🪵'+countItem(P.inv,'wood')+' 🪨'+countItem(P.inv,'stone')+' ⚙️'+countItem(P.inv,'metal')+' 🔌'+countItem(P.inv,'elec'),18,54);
-  g.font='10.5px system-ui';g.globalAlpha=.9;
+  g.font='10px system-ui';g.globalAlpha=.9;
   const sIcon=cold?'❄️':(dtInfo.m>=8?'🍂':dtInfo.m>=5?'☀️':'🌸');
-  g.fillStyle=nat.col;g.fillRect(18,65,8,8);
+  g.fillStyle=prov.cleared?FACTION.col:nat.col;g.fillRect(18,65,8,8);
   g.fillStyle='#fff';
-  g.fillText(sIcon+' '+dtInfo.mName+' '+dtInfo.day+' · '+String(Math.floor(HR)).padStart(2,'0')+':'+String(Math.floor(HR%1*60)).padStart(2,'0')+' · '+nat.name+' ('+prov.name+')',30,73);
+  const libStatus=prov.cleared?(' · 🏛️ '+FACTION.name):(' · '+prov.kills+'/75 Kills');
+  g.fillText(sIcon+' '+dtInfo.mName+' '+dtInfo.day+' · '+(prov.customName||prov.name)+libStatus,30,73);
   g.globalAlpha=1;
 
   if(P.veh){
@@ -2432,7 +2536,9 @@ document.getElementById('wmctr').onclick=()=>{wmCX=P.x;wmCY=P.y;wmZoom=Math.max(
 document.getElementById('wmclr').onclick=()=>{WP=null;drawWorldMap(false)};
 
 document.getElementById('saveGameBtn').onclick=()=>{saveGame()};
-document.getElementById('setbtn').addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();resetInputs();paused=true;refreshSettingsUI();setModal.style.display='flex'});
+document.getElementById('setbtn').addEventListener('pointerdown',e=>{
+  e.stopPropagation();audioInit();resetInputs();paused=true;refreshSettingsUI();setModal.style.display='flex';
+});
 document.getElementById('clsSet').onclick=()=>{CFG.name=(document.getElementById('nameInp').value.trim()||'Survivor').slice(0,14);saveCfg();setModal.style.display='none';paused=false;resetInputs()};
 document.querySelectorAll('#diffBtns button').forEach(b=>b.onclick=()=>{CFG.diff=b.dataset.d;saveCfg();refreshSettingsUI()});
 document.getElementById('muteSet').onclick=()=>{CFG.muted=!CFG.muted;saveCfg();audioInit();refreshSettingsUI();if(!CFG.muted)sfx.pick()};
@@ -2443,19 +2549,22 @@ document.getElementById('clsBag').onclick=()=>{bagModal.style.display='none';pau
 
 sqdBtn.addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();resetInputs();paused=true;renderSquad();sqdModal.style.display='flex'});
 document.getElementById('clsSqd').onclick=()=>{sqdModal.style.display='none';paused=false;resetInputs()};
-document.getElementById('sqdAllFol').onclick=()=>{RECRUITS.filter(r=>r.recruited).forEach(r=>{r.mode='follow';r.status='Following'});renderSquad()};
+document.getElementById('sqdAllFol').onclick=()=>{RECRUITS.filter(r=>r.recruited).forEach(r=>{r.mode='follow';r.tar=null;r.status='Following'});renderSquad()};
 document.getElementById('sqdAllWait').onclick=()=>{RECRUITS.filter(r=>r.recruited).forEach(r=>{r.mode='wait';r.wx=r.x;r.wy=r.y;r.tar=null;r.status='Waiting'});renderSquad()};
 
 recBtn.addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();const nr=nearUnrecruited();
-  if(nr){nr.recruited=true;nr.mode='follow';nr.status='Following';sfx.heal();addFloat(nr.x,nr.y,nr.name+' Joined!','#8ef59a');syncUI()}});
+  if(nr){nr.recruited=true;nr.hasMovedWithPlayer=false;nr.mode='follow';nr.status='Following';sfx.heal();addFloat(nr.x,nr.y,nr.name+' Joined!','#8ef59a');syncUI()}});
 
-[setModal,bagModal,mapModal,sqdModal,chestModal,bldBar].forEach(el=>el.addEventListener('pointerdown',e=>e.stopPropagation()));
+[setModal,bagModal,mapModal,sqdModal,chestModal,libModal,bldBar].forEach(el=>el.addEventListener('pointerdown',e=>e.stopPropagation()));
 document.getElementById('nameInp').addEventListener('keydown',e=>e.stopPropagation());
 document.getElementById('nameInp').addEventListener('keyup',e=>e.stopPropagation());
+document.getElementById('libNameInp').addEventListener('keydown',e=>e.stopPropagation());
+document.getElementById('libFacInp').addEventListener('keydown',e=>e.stopPropagation());
 
 document.querySelectorAll('#bmats button').forEach(b=>b.onclick=()=>{bMat=b.dataset.m;document.querySelectorAll('#bmats button').forEach(x=>x.classList.toggle('on',x==b))});
-document.querySelectorAll('#bpieces button').forEach(b=>b.onclick=()=>{bPiece=b.dataset.p;
-  document.querySelectorAll('#bpieces button').forEach(x=>{x.classList.toggle('on',x==b&&bPiece!='remove');x.classList.toggle('rmon',x==b&&bPiece=='remove')});syncUI()});
+document.querySelectorAll('#bpieces button').forEach(b=>b.onclick=()=>{
+  bPiece=b.dataset.p;document.querySelectorAll('#bpieces button').forEach(x=>{x.classList.toggle('on',x==b&&bPiece!='remove');x.classList.toggle('rmon',x==b&&bPiece=='remove')});syncUI();
+});
 document.getElementById('bplace').onclick=()=>{audioInit();placeCustom()};
 document.getElementById('bld').addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();bldOn=!bldOn;bldBar.style.display=bldOn?'flex':'none';syncUI()});
 
@@ -2516,9 +2625,14 @@ setInterval(()=>{if(!over&&!paused)saveGame()},60000);
 // Initialize Game
 if(!loadGame())reset();
 let last=performance.now();
+
+// Fixed settings & modal lag: throttle heavy canvas work while browsing modals
 function loop(n){
   const dt=Math.min(.05,(n-last)/1000);last=n;
-  update(dt);draw();
+  if(!paused){
+    update(dt);
+    draw();
+  }
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
