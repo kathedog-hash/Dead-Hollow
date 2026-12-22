@@ -778,7 +778,12 @@ function buildWorldCities(){
   const cells=[];
   for(let ry=1;ry<GRID-1;ry++)for(let rx=1;rx<GRID-1;rx++)cells.push([rx,ry]);
   for(let i=cells.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[cells[i],cells[j]]=[cells[j],cells[i]]}
-  const picked=cells.slice(0,450);
+ const picked=[];
+  for(const[rx,ry]of cells){
+    if(picked.some(([px,py])=>Math.hypot(px-rx,py-ry)<2.2))continue;
+    picked.push([rx,ry]);
+    if(picked.length>=220)break;
+  }
 
   const usedNames=new Set();
   for(let id=0;id<picked.length;id++){
@@ -2347,8 +2352,13 @@ function update(dt){
       spawnT=1.6;
       let live=0;for(let i=0;i<Z.length;i++)if(!Z[i]._dead&&Math.hypot(Z[i].x-activeCity.cx,Z[i].y-activeCity.cy)<60)live++;
       if(live<getHordeCap())spawnCityHordeWave(activeCity,Math.min(7,getHordeCap()-live));
-    }else if(!inCityNow){
-      spawnT=3.4;if(Z.length<16){const ang=Math.random()*6.28,dist=25+Math.random()*20;spawnZombieAt(P.x+Math.cos(ang)*dist,P.y+Math.sin(ang)*dist)}
+   }else if(!inCityNow){
+      spawnT=1.7;
+      if(Z.length<28){
+        const fwd=Math.atan2(P.fy,P.fx)+(Math.random()-.5)*1.6,dist=14+Math.random()*14;
+        const px0=P.x+Math.cos(fwd)*dist,py0=P.y+Math.sin(fwd)*dist;
+        for(let k=0;k<3;k++)if(spawnZombieAt(px0+(Math.random()-.5)*4,py0+(Math.random()-.5)*4))Z[Z.length-1].aggro=CFG.diff!='peaceful';
+      }
     }else spawnT=3.0;
   }
 
