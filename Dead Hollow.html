@@ -3116,25 +3116,19 @@ function drawWorldMap(rebake=false){
   }
   drawFactionLabels(wmg,W0,H0,wmCX,wmCY,sc);
   if(mapFilters.bases)for(const mb of MIL_BASES){const bx=(mb.x-wmCX)*sc+W0/2,by=(mb.y-wmCY)*sc+H0/2;if(bx<-20||bx>W0+20||by<-20||by>H0+20)continue;wmg.fillStyle='#d97706';wmg.fillRect(bx-3,by-3,6,6)}
- if(mapFilters.units){
-    const cStacks=buildMapStacks(ARMY_UNITS,sc);
-    for(const st of cStacks){
-      const ux=(st.x-cmdCX)*sc+W0/2+st.ox,uy=(st.y-cmdCY)*sc+H0/2+st.oy;
-      const isSel=st.units.some(u=>selectedStackUids.includes(u.id)||u.id==selectedCmdUnitId);
-      if(st.lead.route&&st.lead.route.length&&st.lead.state=='moving'){
-        cmg.strokeStyle=isSel?'#4ade80':'rgba(255,210,122,.78)';cmg.setLineDash([5,3]);cmg.lineWidth=isSel?2.4:1.6;
-        cmg.beginPath();cmg.moveTo(ux,uy);
-        for(const pt of st.lead.route)cmg.lineTo((pt.x-cmdCX)*sc+W0/2,(pt.y-cmdCY)*sc+H0/2);
-        cmg.stroke();cmg.setLineDash([]);
-      }
-      drawCoNCounter(cmg,ux,uy,st.units,isSel,false,false);
-      st._sx=ux;st._sy=uy;
+  if(mapFilters.units){
+    for(const a of AI_ARMIES){const ax=(a.x-wmCX)*sc+W0/2,ay=(a.y-wmCY)*sc+H0/2;if(ax<-30||ax>W0+30||ay<-30||ay>H0+30)continue;const n=NATIONS[a.nat];drawCoNCounter(wmg,ax,ay,[a],false,n&&n.dip=='war',n&&n.dip=='ally',a.col)}
+    for(const ru of ROAD_UNITS){const rx=(ru.x-wmCX)*sc+W0/2,ry=(ru.y-wmCY)*sc+H0/2;drawCoNCounter(wmg,rx,ry,[ru],false,false,false,'#f59e0b')}
+    for(const v of VEH){if(P.veh===v)continue;const vx=(v.x-wmCX)*sc+W0/2,vy=(v.y-wmCY)*sc+H0/2;drawCoNCounter(wmg,vx,vy,[v],false,false,false,'#38bdf8')}
+    const wStacks=buildMapStacks(ARMY_UNITS,sc);
+    for(const st of wStacks){
+      const ux=(st.x-wmCX)*sc+W0/2+st.ox,uy=(st.y-wmCY)*sc+H0/2+st.oy,tgt=CITIES.find(c=>c.id==st.lead.targetCityId);
+      if(tgt&&st.lead.state=='moving'){wmg.strokeStyle='rgba(74,222,128,.85)';wmg.setLineDash([5,3]);wmg.lineWidth=1.8;wmg.beginPath();wmg.moveTo(ux,uy);wmg.lineTo((tgt.cx-wmCX)*sc+W0/2,(tgt.cy-wmCY)*sc+H0/2);wmg.stroke();wmg.setLineDash([])}
+      drawCoNCounter(wmg,ux,uy,st.units,false,false,false);
     }
-    window._lastCmdStacks=cStacks;
-    for(const a of AI_ARMIES){if(a.isGarrison)continue;const ax=(a.x-cmdCX)*sc+W0/2,ay=(a.y-cmdCY)*sc+H0/2,n=NATIONS[a.nat];drawCoNCounter(cmg,ax,ay,[a],false,n&&n.dip=='war',n&&n.dip=='ally',a.col)}
+    if(RECRUITS.length&&!P.veh){const rx=(P.x-wmCX)*sc+W0/2+18,ry=(P.y-wmCY)*sc+H0/2-14;drawCoNCounter(wmg,rx,ry,RECRUITS,false,false,false,'#4ade80')}
   }
-  for(const v of VEH){const vx=(v.x-wmCX)*sc+W0/2,vy=(v.y-wmCY)*sc+H0/2;wmg.fillStyle='#7ec8e3';wmg.fillRect(vx-4,vy-4,8,8);wmg.strokeStyle='#fff';wmg.lineWidth=1;wmg.strokeRect(vx-4,vy-4,8,8)}
-  const px=(P.x-wmCX)*sc+W0/2,py=(P.y-wmCY)*sc+H0/2;wmg.fillStyle='#3b82f6';wmg.beginPath();wmg.arc(px,py,5,0,7);wmg.fill();wmg.strokeStyle='#fff';wmg.lineWidth=1.5;wmg.stroke();
+  const px=(P.x-wmCX)*sc+W0/2,py=(P.y-wmCY)*sc+H0/2;wmg.fillStyle='#3b82f6';wmg.beginPath();wmg.arc(px,py,5.5,0,7);wmg.fill();wmg.strokeStyle='#fff';wmg.lineWidth=1.8;wmg.stroke();
   if(WP){const wx=(WP.x-wmCX)*sc+W0/2,wy=(WP.y-wmCY)*sc+H0/2;wmg.strokeStyle='rgba(255,95,95,.85)';wmg.setLineDash([5,4]);wmg.lineWidth=2;wmg.beginPath();wmg.moveTo(px,py);wmg.lineTo(wx,wy);wmg.stroke();wmg.setLineDash([]);wmg.fillStyle='#ff4757';wmg.beginPath();wmg.arc(wx,wy,6,0,7);wmg.fill();wmg.fillStyle='#fff';wmg.font='bold 11px system-ui';wmg.fillText('📍 WAYPOINT',wx,wy-10)}
   wmg.textAlign='left';
 }
@@ -3501,16 +3495,29 @@ function drawCmdMap(){
   }
   drawFactionLabels(cmg,W0,H0,cmdCX,cmdCY,sc);
   if(mapFilters.bases)for(const mb of MIL_BASES){const bx=(mb.x-cmdCX)*sc+W0/2,by=(mb.y-cmdCY)*sc+H0/2;if(bx<-15||bx>W0+15||by<-15||by>H0+15)continue;cmg.fillStyle='#f59e0b';cmg.fillRect(bx-3,by-3,6,6)}
-if(mapFilters.units){
-    const wStacks=buildMapStacks(ARMY_UNITS,sc);
-    for(const st of wStacks){
-      const ux=(st.x-wmCX)*sc+W0/2+st.ox,uy=(st.y-wmCY)*sc+H0/2+st.oy,tgt=CITIES.find(c=>c.id==st.lead.targetCityId);
-      if(tgt&&st.lead.state=='moving'){wmg.strokeStyle='rgba(74,222,128,.75)';wmg.setLineDash([5,3]);wmg.lineWidth=1.8;wmg.beginPath();wmg.moveTo(ux,uy);wmg.lineTo((tgt.cx-wmCX)*sc+W0/2,(tgt.cy-wmCY)*sc+H0/2);wmg.stroke();wmg.setLineDash([])}
-      drawCoNCounter(wmg,ux,uy,st.units,false,false,false);
-    }
-    for(const a of AI_ARMIES){if(a.isGarrison)continue;const ax=(a.x-wmCX)*sc+W0/2,ay=(a.y-wmCY)*sc+H0/2,n=NATIONS[a.nat];drawCoNCounter(wmg,ax,ay,[a],false,n&&n.dip=='war',n&&n.dip=='ally',a.col)}
+  if(mapFilters.units){
+    try{
+      for(const a of AI_ARMIES){const ax=(a.x-cmdCX)*sc+W0/2,ay=(a.y-cmdCY)*sc+H0/2;if(ax<-30||ax>W0+30||ay<-30||ay>H0+30)continue;const n=NATIONS[a.nat];drawCoNCounter(cmg,ax,ay,[a],false,n&&n.dip=='war',n&&n.dip=='ally',a.col)}
+      for(const ru of ROAD_UNITS){const rx=(ru.x-cmdCX)*sc+W0/2,ry=(ru.y-cmdCY)*sc+H0/2;drawCoNCounter(cmg,rx,ry,[ru],false,false,false,'#f59e0b')}
+      for(const v of VEH){if(P.veh===v)continue;const vx=(v.x-cmdCX)*sc+W0/2,vy=(v.y-cmdCY)*sc+H0/2;drawCoNCounter(cmg,vx,vy,[v],false,false,false,'#38bdf8')}
+      const cStacks=buildMapStacks(ARMY_UNITS,sc);
+      for(const st of cStacks){
+        const ux=(st.x-cmdCX)*sc+W0/2+st.ox,uy=(st.y-cmdCY)*sc+H0/2+st.oy;
+        const isSel=st.units.some(u=>selectedStackUids.includes(u.id)||u.id==selectedCmdUnitId);
+        if(st.lead.route&&st.lead.route.length&&st.lead.state=='moving'){
+          cmg.strokeStyle=isSel?'#4ade80':'rgba(255,210,122,.85)';cmg.setLineDash([5,3]);cmg.lineWidth=isSel?2.4:1.6;
+          cmg.beginPath();cmg.moveTo(ux,uy);
+          for(const pt of st.lead.route)cmg.lineTo((pt.x-cmdCX)*sc+W0/2,(pt.y-cmdCY)*sc+H0/2);
+          cmg.stroke();cmg.setLineDash([]);
+        }
+        drawCoNCounter(cmg,ux,uy,st.units,isSel,false,false);
+        st._sx=ux;st._sy=uy;
+      }
+      window._lastCmdStacks=cStacks;
+      if(RECRUITS.length&&!P.veh){const rx=(P.x-cmdCX)*sc+W0/2+18,ry=(P.y-cmdCY)*sc+H0/2-14;drawCoNCounter(cmg,rx,ry,RECRUITS,false,false,false,'#4ade80')}
+    }catch(err){pushToast('Map unit err: '+err.message,'#ef4444','map_err')}
   }
-  const px=(P.x-cmdCX)*sc+W0/2,py=(P.y-cmdCY)*sc+H0/2;cmg.fillStyle='#3b82f6';cmg.beginPath();cmg.arc(px,py,5,0,7);cmg.fill();cmg.strokeStyle='#fff';cmg.lineWidth=1.5;cmg.stroke();cmg.textAlign='left';
+  const px=(P.x-cmdCX)*sc+W0/2,py=(P.y-cmdCY)*sc+H0/2;cmg.fillStyle='#3b82f6';cmg.beginPath();cmg.arc(px,py,5.5,0,7);cmg.fill();cmg.strokeStyle='#fff';cmg.lineWidth=1.8;cmg.stroke();cmg.textAlign='left';
 }
   // ---------- Isometric Math, Structures, Turrets & Flagpole ----------
 let ox=0,oy=0;
