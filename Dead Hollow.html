@@ -53,9 +53,11 @@ button{font-family:inherit;cursor:pointer;color:#fff}
 #toasts{position:fixed;left:max(10px,env(safe-area-inset-left));top:128px;display:flex;flex-direction:column;gap:4px;z-index:8;pointer-events:none;max-width:270px}
 .toast{background:#0b110ee0;border-left:3px solid #4ade80;border-radius:6px;padding:5px 9px;font-size:11px;font-weight:700;box-shadow:0 2px 8px #0008;animation:tFade 3.4s forwards}
 @keyframes tFade{0%{opacity:0;transform:translateX(-10px)}10%{opacity:1;transform:translateX(0)}80%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
-#bldbar{display:none;position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(max(16px,env(safe-area-inset-bottom)) + 144px);background:#0c110ef5;border:1.5px solid #fff4;border-radius:12px;padding:8px;flex-direction:column;gap:6px;z-index:8;box-shadow:0 6px 20px #000a}
-#bldbar .row{display:flex;gap:4px;flex-wrap:wrap}
-#bldbar button{padding:6px 8px;border-radius:8px;border:1px solid #fff3;background:#1a221d;font-size:11px;font-weight:700}
+#bldbar{display:none;position:fixed;right:max(10px,env(safe-area-inset-right));bottom:calc(max(16px,env(safe-area-inset-bottom)) + 142px);width:min(255px,72vw);background:rgba(10,15,12,.72);backdrop-filter:blur(4px);border:1.5px solid #fff3;border-radius:10px;padding:5px;flex-direction:column;gap:4px;z-index:8;box-shadow:0 4px 14px #0008}
+#bldbar .row{display:flex;gap:3px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;touch-action:pan-x;-webkit-overflow-scrolling:touch}
+#bldbar .row::-webkit-scrollbar{display:none}
+#bldbar button{padding:4px 6px;border-radius:7px;border:1px solid #fff3;background:#1a221dcc;font-size:10px;font-weight:700;white-space:nowrap;flex-shrink:0}
+#bldbar #bmats button{flex:1}
 #bldbar button.on{background:#2f6342;border-color:#9be0b0}
 #bldbar button.rmon{background:#7d2929;border-color:#ff9e9e}
 #mapwrap{position:fixed;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));display:flex;flex-direction:column;align-items:center;gap:4px;z-index:5}
