@@ -1479,6 +1479,7 @@ function spawnCitySupplies(city){
 function spawnCityGarrison(city){
   if(!city||city.cleared||city.garSpawned)return;
   city.garSpawned=true;
+  if(AI_ARMIES.some(a=>a.cityId===city.id&&a.isGarrison))return;
   const n=NATIONS[city.nat];if(!n)return;
   const cnt=city.isCap?5:3;
   // Build clean sandbag checkpoints along open sidewalk edges on Capitals or hostile cities
@@ -1975,13 +1976,18 @@ function updateArmyUnits(dt){
   for(let i=AI_ARMIES.length-1;i>=0;i--){
     const a=AI_ARMIES[i],n=NATIONS[a.nat];if(!n){AI_ARMIES.splice(i,1);continue}
     a.cd=Math.max(0,a.cd-dt);a.flash=Math.max(0,a.flash-dt);a.scanT=Math.max(0,(a.scanT||0)-dt);
-    const dCam=Math.hypot(a.x-camRefX,a.y-camRefY),isNear=(dCam<=58||Math.hypot(a.x-P.x,a.y-P.y)<=58);
+    const dCam=Math.hypot(a.x-camRefX,a.y-camRefY),isNear=a.isGarrison||(dCam<=68||Math.hypot(a.x-P.x,a.y-P.y)<=68);
 
-    // Despawn far city garrisons cleanly to keep FPS silky smooth
-    if(a.isGarrison&&!isNear){
+    // Only despawn city garrisons once you actually leave the city (>88 tiles from center)
+    if(a.isGarrison){
       const c=CITIES.find(x=>x.id===a.cityId);
-      if(c)c.garSpawned=false;
-      AI_ARMIES.splice(i,1);continue;
+      const cityFar=!c||c.cleared||(Math.hypot(c.cx-P.x,c.cy-P.y)>88&&Math.hypot(c.cx-camRefX,c.cy-camRefY)>88);
+      if(cityFar){
+        if(c&&!AI_ARMIES.some((x,xi)=>xi!==i&&x.cityId===c.id&&x.isGarrison))c.garSpawned=false;
+        AI_ARMIES.splice(i,1);continue;
+      }
+      let gCnt=0;for(let k=0;k<AI_ARMIES.length;k++)if(AI_ARMIES[k].cityId===a.cityId&&AI_ARMIES[k].isGarrison)gCnt++;
+      if(gCnt>6){AI_ARMIES.splice(i,1);continue}
     }
     if(a.surrendered)continue;
 
