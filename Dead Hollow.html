@@ -4206,3 +4206,168 @@ cm.addEventListener('pointerup',e=>{
         if(tapMoveMode&&selectedStackUids.length){
           cmdTargetCityId=hit.id;moveSelectedStackToCity(hit);
         }else{
+if(hit.cleared){cmdSpawnCityId=hit.id;renderCmdCityBuildings()}else cmdTargetCityId=hit.id;
+          sfx.pick();refreshCmdStats();renderCmdUnits();drawCmdMap();
+        }
+      }
+    }
+  }
+  cmdDown=null;
+});
+cm.addEventListener('pointercancel',()=>{cmdDown=null});
+cm.addEventListener('wheel',e=>{
+  e.preventDefault();
+  const r=cm.getBoundingClientRect(),mx=(e.clientX-r.left)*(cm.width/r.width),my=(e.clientY-r.top)*(cm.height/r.height);
+  const wx=cmdCX+(mx-cm.width/2)/cmdZoom,wy=cmdCY+(my-cm.height/2)/cmdZoom;
+  const factor=e.deltaY<0?1.35:.74;
+  cmdZoom=Math.max(.035,Math.min(12.0,cmdZoom*factor));
+  cmdCX=wx-(mx-cm.width/2)/cmdZoom;cmdCY=wy-(my-cm.height/2)/cmdZoom;
+  drawCmdMap();
+},{passive:false});
+document.getElementById('cmzi').onclick=()=>{cmdZoom=Math.min(12.0,cmdZoom*1.5);drawCmdMap()};
+document.getElementById('cmzo').onclick=()=>{cmdZoom=Math.max(.035,cmdZoom/1.5);drawCmdMap()};
+document.getElementById('cmall').onclick=()=>{cmdCX=WORLD/2;cmdCY=WORLD/2;cmdZoom=Math.min(cm.width,cm.height)/(WORLD*1.05);drawCmdMap()};
+document.getElementById('cmctr').onclick=()=>{cmdCX=P.x;cmdCY=P.y;cmdZoom=Math.max(cmdZoom,.55);drawCmdMap()};
+document.getElementById('cmPinWp').onclick=()=>{const tgt=CITIES.find(c=>c.id==cmdTargetCityId);if(tgt){WP={x:tgt.cx,y:tgt.cy};sfx.pick();pushToast('Waypoint → '+(tgt.customName||tgt.name),'#ff6b6b')}};
+
+wm.addEventListener('pointerdown',e=>{e.stopPropagation();wmDown={x:e.clientX,y:e.clientY,cx:wmCX,cy:wmCY,moved:false};wm.setPointerCapture(e.pointerId)});
+wm.addEventListener('pointermove',e=>{if(!wmDown)return;const dx=e.clientX-wmDown.x,dy=e.clientY-wmDown.y;if(Math.hypot(dx,dy)>6)wmDown.moved=true;if(wmDown.moved){const r=wm.getBoundingClientRect();wmCX=Math.max(0,Math.min(WORLD,wmDown.cx-(dx*(wm.width/r.width))/wmZoom));wmCY=Math.max(0,Math.min(WORLD,wmDown.cy-(dy*(cm.height?wm.height:r.height)/r.height)/wmZoom));drawWorldMap(false)}});
+wm.addEventListener('pointerup',e=>{if(!wmDown)return;if(!wmDown.moved){const r=wm.getBoundingClientRect(),cx=(e.clientX-r.left)*(wm.width/r.width),cy=(e.clientY-r.top)*(wm.height/r.height);WP={x:Math.max(0,Math.min(WORLD,wmCX+(cx-wm.width/2)/wmZoom)),y:Math.max(0,Math.min(WORLD,wmCY+(cy-wm.height/2)/wmZoom))};sfx.pick();drawWorldMap(false)}else drawWorldMap(true);wmDown=null});
+wm.addEventListener('pointercancel',()=>{wmDown=null});
+wm.addEventListener('wheel',e=>{e.preventDefault();wmZoom=Math.max(.035,Math.min(3.5,wmZoom*(e.deltaY<0?1.25:.8)));drawWorldMap(true)},{passive:false});
+mm.addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();openWorldMap()});
+document.getElementById('clsMap').onclick=()=>{mapModal.style.display='none';paused=false;resetInputs()};
+document.getElementById('wmzi').onclick=()=>{wmZoom=Math.min(3.5,wmZoom*1.4);drawWorldMap(true)};
+document.getElementById('wmzo').onclick=()=>{wmZoom=Math.max(.035,wmZoom/1.4);drawWorldMap(true)};
+document.getElementById('wmall').onclick=()=>{wmCX=WORLD/2;wmCY=WORLD/2;wmZoom=Math.min(wm.width,wm.height)/(WORLD*1.05);drawWorldMap(true)};
+document.getElementById('wmctr').onclick=()=>{wmCX=P.x;wmCY=P.y;wmZoom=Math.max(wmZoom,.55);drawWorldMap(true)};
+document.getElementById('wmNearWild').onclick=()=>{let best=null,bd=1e12;for(const c of CITIES)if(!c.cleared){const d=Math.hypot(c.cx-P.x,c.cy-P.y);if(d>20&&d<bd){bd=d;best=c}}if(best){wmCX=best.cx;wmCY=best.cy;wmZoom=Math.max(wmZoom,.55);WP={x:best.cx,y:best.cy};drawWorldMap(true)}};
+document.getElementById('wmclr').onclick=()=>{WP=null;drawWorldMap(false)};
+
+document.getElementById('clsChest').onclick=()=>{chestModal.style.display='none';paused=false;activeChest=null;resetInputs()};
+document.getElementById('saveGameBtn').onclick=()=>{if(localStorage.getItem(saveKey())){askConfirm('Overwrite Save Slot '+CFG.slot+'?','Slot '+CFG.slot+' already contains saved progress. Overwrite it?',()=>saveGame(false),'Overwrite','#2d6342');return}saveGame(false)};
+document.getElementById('loadGameBtn').onclick=()=>{if(!loadGame())pushToast('No compatible save in Slot '+CFG.slot,'#ff8a80');else{setModal.style.display='none';paused=false;resetInputs()}};
+document.getElementById('expBtn').onclick=exportSaveCode;
+document.getElementById('impBtn').onclick=importSaveCode;
+document.getElementById('setbtn').addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();resetInputs();paused=true;refreshSettingsUI();setModal.style.display='flex'});
+document.getElementById('clsSet').onclick=()=>{CFG.name=(document.getElementById('nameInp').value.trim()||'Survivor').slice(0,14);saveCfg();setModal.style.display='none';paused=false;resetInputs()};
+document.querySelectorAll('#diffBtns button').forEach(b=>b.onclick=()=>{CFG.diff=b.dataset.d;saveCfg();refreshSettingsUI()});
+document.querySelectorAll('#hordeBtns button').forEach(b=>b.onclick=()=>{CFG.horde=b.dataset.h;saveCfg();refreshSettingsUI();pushToast('Horde cap: '+getHordeCap(),'#ffd27a')});
+document.querySelectorAll('#slotBtns button').forEach(b=>b.onclick=()=>{CFG.slot=+b.dataset.s;saveCfg();refreshSettingsUI();pushToast('Active Slot: '+CFG.slot,'#60a5fa')});
+document.getElementById('sfxVolInp').oninput=e=>{CFG.sfxVol=(+e.target.value)/100;document.getElementById('sfxVolLbl').textContent=e.target.value+'%';saveCfg();applyAudioGains()};
+document.getElementById('ambVolInp').oninput=e=>{CFG.ambVol=(+e.target.value)/100;document.getElementById('ambVolLbl').textContent=e.target.value+'%';saveCfg();applyAudioGains()};
+document.getElementById('muteSet').onclick=()=>{CFG.muted=!CFG.muted;saveCfg();audioInit();refreshSettingsUI();if(!CFG.muted)sfx.pick()};
+document.getElementById('newWSet').onclick=()=>{askConfirm('Start New World?','Erase Slot '+CFG.slot+' and generate a brand new world?',()=>{setModal.style.display='none';paused=false;resetInputs();reset(true)},'New World','#991b1b')};
+document.getElementById('bagbtn').addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();resetInputs();paused=true;renderBag();renderCraft();bagModal.style.display='flex'});
+document.getElementById('clsBag').onclick=()=>{bagModal.style.display='none';paused=false;resetInputs()};
+sqdBtn.addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();resetInputs();paused=true;renderSquad();sqdModal.style.display='flex'});
+document.getElementById('clsSqd').onclick=()=>{sqdModal.style.display='none';paused=false;resetInputs()};
+document.getElementById('sqdAllFol').onclick=()=>{RECRUITS.forEach(r=>{r.mode='follow';r.tar=null;r.status='Wedge'});renderSquad()};
+document.getElementById('sqdAllWait').onclick=()=>{RECRUITS.forEach(r=>{r.mode='wait';r.wx=r.x;r.wy=r.y;r.tar=null;r.status='Guarding'});renderSquad()};
+document.getElementById('sqdAllWork').onclick=()=>{RECRUITS.forEach(r=>{r.autoTask=true;r.tar=null});for(const u of ARMY_UNITS)if(u.type=='infantry'){u.workMode=true;u.tar=null}sfx.pick();pushToast('🪓 All soldiers gathering independently!','#ffd27a');renderSquad()};
+document.getElementById('sqdTakeAll').onclick=collectAllArmyLoot;
+
+recBtn.addEventListener('pointerdown',e=>{
+  e.stopPropagation();audioInit();
+  const nda=nearDraftableArmy();
+  if(nda&&RECRUITS.length<3){draftSoldierToSquad(nda);return}
+  const nse=nearSurrenderedEnemy();
+  if(nse){
+    const mhp=Math.round(120*getTechInfHpMult());
+    ARMY_UNITS.push({id:NEXT_UNIT_ID++,type:'infantry',camo:SQUAD_CAMO,x:nse.x,y:nse.y,ang:nse.ang,turAng:nse.ang,hp:mhp,mhp,fuel:100,maxFuel:100,spd:0,steer:0,siren:false,targetCityId:cmdTargetCityId,homeCityId:null,followId:null,escortMe:true,workMode:false,dodgeSign:1,tar:null,workT:0,holdX:nse.x,holdY:nse.y,route:[],state:'escort',kills:0,cd:0,simT:0,scanT:0,flash:0,fl:0,recoil:0,droppedTroops:true,inv:[],trunkMax:0,sweepX:nse.x,sweepY:nse.y,sweepT:0,nz:null,nAI:false});
+    AI_ARMIES=AI_ARMIES.filter(a=>a!==nse);
+    sfx.heal();pushToast('🏳️ Surrendered soldier joined your army!','#4ade80');syncUI();return;
+  }
+  const nru=nearRoadUnit();
+  if(nru){
+    const spec=ARMY_CATALOG.find(a=>a.type==nru.type)||ARMY_CATALOG[0];
+    const mhp=Math.round(spec.hp*(nru.type=='infantry'?getTechInfHpMult():getTechArmHpMult()));
+    ARMY_UNITS.push({id:NEXT_UNIT_ID++,type:nru.type,camo:nru.camo,x:nru.x,y:nru.y,ang:nru.ang,turAng:nru.ang,hp:mhp,mhp,fuel:100,maxFuel:100,spd:0,steer:0,siren:false,targetCityId:cmdTargetCityId,homeCityId:null,followId:null,escortMe:true,workMode:false,dodgeSign:1,tar:null,workT:0,holdX:nru.x,holdY:nru.y,route:[],state:'escort',kills:0,cd:0,simT:0,scanT:0,flash:0,fl:0,recoil:0,droppedTroops:true,inv:[],trunkMax:spec.trunk||10,sweepX:nru.x,sweepY:nru.y,sweepT:0,nz:null,nAI:false});
+    ROAD_UNITS=ROAD_UNITS.filter(x=>x.id!==nru.id);
+    sfx.heal();pushToast('🪖 '+spec.n+' joined your escort army!','#4ade80');logWar('Recruited road '+spec.n+'!','#4ade80');syncUI();
+  }
+});
+bedBtn.addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();sleepInBed()});
+document.getElementById('refuelBtn').addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();refuelActiveVehicle()});
+document.getElementById('fixVehBtn').addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();fixActiveVehicle()});
+document.getElementById('unstuckBtn').addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();unstuckActiveVehicle()});
+
+[setModal,bagModal,mapModal,sqdModal,chestModal,libModal,cmdModal,confirmModal,bldBar,hotbarEl,escortBar,vehUtil].forEach(el=>el.addEventListener('pointerdown',e=>e.stopPropagation()));
+['nameInp','libNameInp','libFacInp'].forEach(id=>{const el=document.getElementById(id);el.addEventListener('keydown',e=>e.stopPropagation());el.addEventListener('keyup',e=>e.stopPropagation())});
+document.querySelectorAll('#bmats button').forEach(b=>b.onclick=()=>{bMat=b.dataset.m;document.querySelectorAll('#bmats button').forEach(x=>x.classList.toggle('on',x==b))});
+document.querySelectorAll('#bpieces button').forEach(b=>b.onclick=()=>{bPiece=b.dataset.p;document.querySelectorAll('#bpieces button').forEach(x=>{x.classList.toggle('on',x==b&&bPiece!='remove');x.classList.toggle('rmon',x==b&&bPiece=='remove')});syncUI()});
+document.getElementById('bplace').onclick=()=>{audioInit();placeCustom()};
+document.getElementById('bld').addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();bldOn=!bldOn;bldBar.style.display=bldOn?'flex':'none';syncUI()});
+
+addEventListener('keydown',e=>{if(document.activeElement.tagName=='INPUT')return;audioInit();const k=e.key.toLowerCase();keys[k]=1;
+  if(k==' ')swing();if(k=='e')sleepInBed();if(k=='g')throwBomb();if(k=='r'&&over)respawnAtBase();if(k=='n'&&over)reset(true);if(k=='f')FL=!FL;
+  if(k=='v')toggleDrive();if(k=='q'){if(P.veh&&P.veh.type=='swat')toggleSwatSiren();else placeCustom()}
+  if(k=='b'){if(!P.veh){bldOn=!bldOn;bldBar.style.display=bldOn?'flex':'none';syncUI()}}
+  if(k=='o'){if(cmdModal.style.display=='flex'){cmdModal.style.display='none';paused=false;resetInputs()}else openCmdModal()}
+  if(k=='u'){if(RECRUITS.length>0||ARMY_UNITS.some(u=>u.type=='infantry')){paused=true;resetInputs();renderSquad();sqdModal.style.display='flex'}}
+  if(k=='m'){if(mapModal.style.display=='flex'){mapModal.style.display='none';paused=false;resetInputs()}else openWorldMap()}
+  if(k=='i'){paused=!paused;resetInputs();if(paused){renderBag();renderCraft();bagModal.style.display='flex'}else bagModal.style.display='none'}
+  if(['1','2','3','4','5'].includes(k)){const id=getHotbarItems()[+k-1];if(id){if(id=='band')useHeal();else{P.wpn=id;syncUI()}}}
+  if(k=='t'){bPiece='torch';placeCustom()}if(k=='h')useHeal();
+  if(k=='='||k=='+')zoom(1.1);if(k=='-')zoom(.9);if(k=='[')setMapZoom(-1);if(k==']')setMapZoom(1)});
+addEventListener('keyup',e=>{if(document.activeElement.tagName=='INPUT')return;keys[e.key.toLowerCase()]=0});
+
+atkBtn.addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();if(over)respawnAtBase();else if(bldOn)placeCustom();else{fireHeld=true;swing()}});
+['pointerup','pointercancel','pointerleave'].forEach(ev=>atkBtn.addEventListener(ev,()=>{fireHeld=false}));
+vehFireBtn.addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();fireHeld=true;fireVehicleWeapon()});
+['pointerup','pointercancel','pointerleave'].forEach(ev=>vehFireBtn.addEventListener(ev,()=>{fireHeld=false}));
+sirenBtn.addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();toggleSwatSiren()});
+thwBtn.addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();throwBomb()});
+drvBtn.addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();toggleDrive()});
+swpBtn.addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();const list=['axe'];for(const w of['gun','shotgun','rifle','rpg'])if(countItem(P.inv,w)>0)list.push(w);P.wpn=list[(list.indexOf(P.wpn)+1)%list.length];syncUI()});
+document.getElementById('rt').addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();respawnAtBase()});
+document.getElementById('nw').addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();reset(true)});
+const zoom=k=>ZM=Math.max(.5,Math.min(1.35,ZM*k));
+document.getElementById('zi').addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();zoom(1.15)});
+document.getElementById('zo').addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();zoom(1/1.15)});
+document.getElementById('fl').addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();FL=!FL});
+document.getElementById('mzi').addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();setMapZoom(1)});
+document.getElementById('mzo').addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();setMapZoom(-1)});
+document.getElementById('hl').addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();useHeal()});
+addEventListener('wheel',e=>zoom(e.deltaY<0?1.1:.9),{passive:true});
+
+const steerPads=document.getElementById('steerPads');
+let steerPtr=null;
+function setSteerFromPt(cx){
+  const rL=stLeftBtn.getBoundingClientRect(),rR=stRightBtn.getBoundingClientRect(),mid=(rL.right+rR.left)/2;
+  const hitL=cx<=mid,hitR=cx>mid;
+  stLeftHeld=hitL;stRightHeld=hitR;
+  stLeftBtn.classList.toggle('on',hitL);stRightBtn.classList.toggle('on',hitR);
+}
+function clearSteer(){steerPtr=null;stLeftHeld=false;stRightHeld=false;stLeftBtn.classList.remove('on');stRightBtn.classList.remove('on')}
+steerPads.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audioInit();steerPtr=e.pointerId;try{steerPads.setPointerCapture(e.pointerId)}catch(err){}setSteerFromPt(e.clientX)});
+steerPads.addEventListener('pointermove',e=>{if(steerPtr===e.pointerId){e.preventDefault();e.stopPropagation();setSteerFromPt(e.clientX)}});
+['pointerup','pointercancel'].forEach(n=>steerPads.addEventListener(n,e=>{if(steerPtr===e.pointerId)clearSteer()}));
+gasBtn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audioInit();gasHeld=true;try{gasBtn.setPointerCapture(e.pointerId)}catch(err){}});
+['pointerup','pointercancel'].forEach(n=>gasBtn.addEventListener(n,e=>{e.stopPropagation();gasHeld=false}));
+revBtn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audioInit();revHeld=true;try{revBtn.setPointerCapture(e.pointerId)}catch(err){}});
+['pointerup','pointercancel'].forEach(n=>revBtn.addEventListener(n,e=>{e.stopPropagation();revHeld=false}));
+cv.addEventListener('pointerdown',e=>{audioInit();if(paused)return;if(e.pointerType=='mouse'){if(bldOn)placeCustom();else{fireHeld=true;swing()}return}if(P.veh||joy||e.clientX>W*.48)return;joy={id:e.pointerId,x:e.clientX,y:e.clientY,cx:e.clientX,cy:e.clientY};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(joy&&joy.id==e.pointerId){joy.cx=e.clientX;joy.cy=e.clientY;const dx=e.clientX-joy.x,dy=e.clientY-joy.y,l=Math.hypot(dx,dy);jv=l>10?{x:dx/l,y:dy/l,mag:Math.min(1,l/44)}:{x:0,y:0,mag:0}}});
+const up=e=>{fireHeld=false;if(joy&&joy.id==e.pointerId){joy=null;jv={x:0,y:0,mag:0}}};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+
+setInterval(()=>{if(!over&&!paused)saveGame(true)},60000);
+
+if(!loadGame())reset();
+let last=performance.now(),lastErr='';
+function loop(n){
+  requestAnimationFrame(loop);
+  const dt=Math.min(.05,(n-last)/1000);last=n;
+  try{
+    if(!paused){update(dt);draw()}
+    else if(cmdModal.style.display=='flex'&&liveWarView){update(dt)}
+  }catch(err){
+    const m=String(err&&err.message||err);
+    if(m!==lastErr){lastErr=m;console.error(err);pushToast('⚠️ '+m,'#ef4444','err_loop')}
+  }
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
