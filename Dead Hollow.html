@@ -1916,7 +1916,7 @@ function diplomacyAction(natId,act){
 }
 
 function updateAINations(dt){
-  // AI-vs-AI Border Skirmishes on the World Map!
+  // AI-vs-AI Border Skirmishes on the World Map
   aiBorderTick-=dt;
   if(aiBorderTick<=0){
     aiBorderTick=24;
@@ -1934,24 +1934,77 @@ function updateAINations(dt){
   }
 
   dipTick-=dt;if(dipTick>0)return;dipTick=10;if(AI_ARMIES.length>=24)return;
+
   for(const n of NATIONS){
-    if(n.dip=='war'&&FACTION.cities.length>0&&Math.random()<.42){
-      const tgt=CITIES.find(c=>c.id==FACTION.cities[Math.floor(Math.random()*FACTION.cities.length)]);if(!tgt)continue;
+    if(n.dip=='war'&&FACTION.cities.length>0&&Math.random()<.45){
+      // Distribute raids across DIFFERENT provinces (pick ones with fewest incoming attackers)
+      const playerTowns=FACTION.cities.map(cid=>CITIES.find(c=>c.id==cid)).filter(Boolean);
+      playerTowns.sort((a,b)=>{
+        const countA=AI_ARMIES.filter(u=>u.targetCityId===a.id).length;
+        const countB=AI_ARMIES.filter(u=>u.targetCityId===b.id).length;
+        return (countA-countB)+(Math.random()-.5);
+      });
+      const tgt=playerTowns[0];if(!tgt)continue;
+
+      // Find the closest town owned by this nation to launch from (not just far-away capital!)
+      const natTowns=CITIES.filter(c=>c.nat===n.id&&!c.cleared);
+      let launchCity=n.cap;
+      if(natTowns.length){
+        natTowns.sort((a,b)=>Math.hypot(a.cx-tgt.cx,a.cy-tgt.cy)-Math.hypot(b.cx-tgt.cx,b.cy-tgt.cy));
+        launchCity=natTowns[0];
+      }
+
+      // Fan out spawn and target so they don't march on the same single-pixel line
+      const spreadAng=Math.random()*6.28,offD=2.5+Math.random()*4;
+      const sx=launchCity.cx+Math.cos(spreadAng)*offD,sy=launchCity.cy+Math.sin(spreadAng)*offD;
+      const tx=tgt.cx+Math.cos(spreadAng)*offD,ty=tgt.cy+Math.sin(spreadAng)*offD;
       const tp=Math.random()<.5?'humvee':'infantry';
-      AI_ARMIES.push({id:'ai_'+NEXT_UNIT_ID++,nat:n.id,type:tp,col:n.col,x:n.cap.cx,y:n.cap.cy,ang:0,hp:tp=='humvee'?160:100,mhp:tp=='humvee'?160:100,tx:tgt.cx,ty:tgt.cy,patX:n.cap.cx,patY:n.cap.cy,targetCityId:tgt.id,cityId:null,isGarrison:false,isConvoy:false,isCmd:false,surrendered:false,cd:0,simT:0,scanT:0,flash:0,dodgeSign:1,nz:null});
-      logWar('⚠️ '+n.name+' raiding '+(tgt.customName||tgt.name),'#ff8a80');break;
-    }else if(n.dip=='ally'&&Math.random()<.30){
-      const tgt=CITIES.find(c=>!c.cleared&&Math.hypot(c.cx-n.cap.cx,c.cy-n.cap.cy)<900);if(!tgt)continue;
-      AI_ARMIES.push({id:'ai_'+NEXT_UNIT_ID++,nat:n.id,type:'infantry',col:n.col,x:n.cap.cx,y:n.cap.cy,ang:0,hp:105,mhp:105,tx:tgt.cx,ty:tgt.cy,patX:n.cap.cx,patY:n.cap.cy,targetCityId:tgt.id,cityId:null,isGarrison:false,isConvoy:false,isCmd:false,surrendered:false,cd:0,simT:0,scanT:0,flash:0,dodgeSign:1,nz:null});break;
+
+      AI_ARMIES.push({
+        id:'ai_'+NEXT_UNIT_ID++,nat:n.id,type:tp,col:n.col,
+        x:sx,y:sy,ang:Math.atan2(ty-sy,tx-sx),
+        hp:tp=='humvee'?160:100,mhp:tp=='humvee'?160:100,
+        tx,ty,patX:sx,patY:sy,targetCityId:tgt.id,cityId:null,
+        isGarrison:false,isConvoy:false,isCmd:false,surrendered:false,
+        cd:0,simT:0,scanT:0,flash:0,dodgeSign:Math.random()<.5?1:-1,nz:null
+      });
+      logWar('⚠️ '+n.name+' raiding '+(tgt.customName||tgt.name),'#ff8a80');
+    }
+    else if(n.dip=='ally'&&Math.random()<.35){
+      // Pick randomly from multiple nearby wild cities instead of always taking the first one
+      const candWild=CITIES.filter(c=>!c.cleared&&Math.hypot(c.cx-n.cap.cx,c.cy-n.cap.cy)<950);
+      if(!candWild.length)continue;
+      const tgt=candWild[Math.floor(Math.random()*candWild.length)];
+      const spreadAng=Math.random()*6.28,offD=2+Math.random()*3;
+      const sx=n.cap.cx+Math.cos(spreadAng)*offD,sy=n.cap.cy+Math.sin(spreadAng)*offD;
+
+      AI_ARMIES.push({
+        id:'ai_'+NEXT_UNIT_ID++,nat:n.id,type:'infantry',col:n.col,
+        x:sx,y:sy,ang:0,hp:105,mhp:105,
+        tx:tgt.cx+Math.cos(spreadAng)*offD,ty:tgt.cy+Math.sin(spreadAng)*offD,
+        patX:sx,patY:sy,targetCityId:tgt.id,cityId:null,
+        isGarrison:false,isConvoy:false,isCmd:false,surrendered:false,
+        cd:0,simT:0,scanT:0,flash:0,dodgeSign:1,nz:null
+      });
     }
   }
+
+  // Highway Convoys pick random destination cities across their territory
   if(Math.random()<.55&&AI_ARMIES.filter(a=>a.isConvoy).length<4){
-    const c1=CITIES[Math.floor(Math.random()*CITIES.length)];
-    if(c1&&!c1.cleared){
-      const c2=CITIES.find(c=>c.id!==c1.id&&c.nat===c1.nat&&!c.cleared)||nearestCity(c1.cx+220,c1.cy+120);
+    const validOrigins=CITIES.filter(c=>!c.cleared);
+    if(validOrigins.length){
+      const c1=validOrigins[Math.floor(Math.random()*validOrigins.length)];
+      const natDests=validOrigins.filter(c=>c.id!==c1.id&&c.nat===c1.nat);
+      const c2=natDests.length?natDests[Math.floor(Math.random()*natDests.length)]:nearestCity(c1.cx+220,c1.cy+120);
       if(c2){
         const n=NATIONS[c1.nat];
-        AI_ARMIES.push({id:'conv_'+NEXT_UNIT_ID++,nat:c1.nat,type:'humvee',col:n.col,x:c1.cx,y:c1.cy,ang:0,hp:175,mhp:175,tx:c2.cx,ty:c2.cy,patX:c1.cx,patY:c1.cy,targetCityId:c2.id,cityId:null,isGarrison:false,isConvoy:true,isCmd:false,surrendered:false,cd:0,simT:0,scanT:0,flash:0,dodgeSign:1,nz:null});
+        AI_ARMIES.push({
+          id:'conv_'+NEXT_UNIT_ID++,nat:c1.nat,type:'humvee',col:n.col,
+          x:c1.cx,y:c1.cy,ang:0,hp:175,mhp:175,
+          tx:c2.cx,ty:c2.cy,patX:c1.cx,patY:c1.cy,targetCityId:c2.id,cityId:null,
+          isGarrison:false,isConvoy:true,isCmd:false,surrendered:false,
+          cd:0,simT:0,scanT:0,flash:0,dodgeSign:1,nz:null
+        });
       }
     }
   }
@@ -2095,9 +2148,14 @@ function updateArmyUnits(dt){
           holdDist=1.4;
           if(distToPlayer>42){u.x=goalX;u.y=goalY}
         }
-      }else if(u.followId){
+     }else if(u.followId){
         const ld=ARMY_UNITS.find(x=>x.id==u.followId);
-        if(ld){goalX=ld.x-Math.cos(ld.ang)*4.2;goalY=ld.y-Math.sin(ld.ang)*4.2;u.targetCityId=ld.targetCityId;holdDist=2.4}else u.followId=null;
+        if(ld){
+          u.targetCityId=ld.targetCityId;
+          if(ld.nz||ld.state==='assaulting'){goalX=ld.x+Math.cos(u.id)*3;goalY=ld.y+Math.sin(u.id)*3;holdDist=1}
+          else{goalX=ld.x-Math.cos(ld.ang)*3.8;goalY=ld.y-Math.sin(ld.ang)*3.8;holdDist=2.4}
+        }else u.followId=null;
+      }
       }else if(u.route&&u.route.length){
         goalX=u.route[0].x;goalY=u.route[0].y;holdDist=2;if(Math.hypot(goalX-u.x,goalY-u.y)<6)u.route.shift();
       }
@@ -3217,13 +3275,13 @@ function groupNearbyUnits(){
   const pool=ARMY_UNITS.filter(u=>P.veh!==u);
   for(const u of pool)u.followId=null;
   const used=new Set();let made=0;
-  // Sort heavy units first so Tanks/Humvees become Task Force Leaders
   pool.sort((a,b)=>getUnitPriority(b.type)-getUnitPriority(a.type));
   for(const lead of pool){
     if(used.has(lead.id))continue;
     used.add(lead.id);let sz=1;
     for(const o of pool){
-      if(used.has(o.id)||sz>=STACK_CAP)break;
+      if(sz>=STACK_CAP)break;
+      if(o.id===lead.id||used.has(o.id))continue;
       if(Math.hypot(o.x-lead.x,o.y-lead.y)<45){
         o.followId=lead.id;o.targetCityId=lead.targetCityId;o.escortMe=lead.escortMe;o.workMode=false;
         if(lead.state=='moving')o.state='moving';
@@ -3232,7 +3290,8 @@ function groupNearbyUnits(){
     }
     if(sz>1)made++;
   }
-  sfx.build();pushToast('🧩 Grouped into Task Forces (Max ×'+STACK_CAP+')','#60a5fa');
+  sfx.build();
+  pushToast(made>0?('🧩 Formed '+made+' Task Force(s)!'):'No units close enough to group','#60a5fa');
   syncUI();renderCmdUnits(true);drawCmdMap();
 }
 
