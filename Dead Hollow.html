@@ -265,6 +265,7 @@ button{font-family:inherit;cursor:pointer;color:#fff}
 </div>
 <div id="vehUtil">
   <button id="refuelBtn">⛽ Refuel</button>
+  <button id="rearmBtn">🔸 Rearm</button>
   <button id="fixVehBtn">🔧 Fix</button>
   <button id="unstuckBtn">↩ Unstuck</button>
   <button id="invSteerBtn">🔄 Steer</button>
@@ -798,13 +799,13 @@ const ITEMS={
 const SELL_PRICES={wood:5,stone:6,metal:18,elec:42,ammo:5,shells:8,rockets:32,band:22,food:28,gas:45,armor:110,molotov:35,bomb:55,axe:25,gun:150,shotgun:260,rifle:420,rpg:680};
 const BUY_CATALOG=[
   {id:'gas',qty:1,base:95},{id:'food',qty:1,base:60},{id:'armor',qty:1,base:220},{id:'metal',qty:2,base:80},
-  {id:'ammo',qty:16,base:125},{id:'shells',qty:10,base:145},{id:'rockets',qty:3,base:230},
+ {id:'ammo',qty:16,base:420},{id:'shells',qty:10,base:480},{id:'rockets',qty:3,base:780},
   {id:'rifle',qty:1,base:750},{id:'rpg',qty:1,base:1200},{id:'band',qty:2,base:85}
 ];
 const RECIPES=[
   {out:'band',qty:1,cost:[['wood',3],['stone',1]],desc:'Heals +40 HP',wbBonus:1},
-  {out:'ammo',qty:8,cost:[['metal',2],['stone',1]],desc:'Pistol / M4 Rifle Rounds',wbBonus:4},
-  {out:'shells',qty:6,cost:[['metal',3],['stone',2]],desc:'12-Gauge Buckshot',wbBonus:2},
+ {out:'ammo',qty:5,cost:[['metal',4],['stone',2]],desc:'Pistol / M4 Rifle Rounds',wbBonus:2},
+  {out:'shells',qty:4,cost:[['metal',5],['stone',3]],desc:'12-Gauge Buckshot',wbBonus:1},
   {out:'molotov',qty:2,cost:[['wood',3],['gas',1]],desc:'Ignites burning zone',wbBonus:1},
   {out:'bomb',qty:2,cost:[['metal',4],['elec',1]],desc:'AoE Concussive Blast',wbBonus:1},
   {out:'gun',qty:1,cost:[['metal',5],['elec',2],['wood',2]],desc:'Craft 9mm Pistol',wbBonus:0},
@@ -1301,9 +1302,12 @@ function syncUI(){
   atkBtn.textContent=bldOn?(bPiece=='remove'?'DEL':bPiece=='repair'?'FIX':bPiece=='upgrade'?'UP':'PLACE'):(P.wpn=='axe'?'HIT':reloadT>0?'RLD':isLowAmmo()?'EMPTY':'FIRE');
   atkBtn.classList.toggle('low',!bldOn&&!P.veh&&isLowAmmo());bplaceBtn.textContent=getBuildLabel();bplaceBtn.style.background=bPiece=='remove'?'#7d2929':bPiece=='upgrade'?'#1d4e89':bPiece=='repair'?'#854d0e':'#2f6342';
   footUI.style.display=P.veh?'none':'block';driveUI.style.display=P.veh?'block':'none';vehUtil.style.display=P.veh?'flex':'none';
-  const vtp=P.veh?P.veh.type:'';
-  vehFireBtn.style.display=(P.veh&&!isUnarmedVeh(vtp))?'block':'none';
-  if(P.veh)vehFireBtn.innerHTML=(vtp=='tank'||vtp=='mlrs')?'FIRE<br>SHELL':(vtp=='chopper'||vtp=='bradley'||vtp=='apc')?'FIRE<br>BURST':'FIRE<br>MG';
+ const vtp=P.veh?P.veh.type:'',rearmBtn=document.getElementById('rearmBtn');
+  if(P.veh)initVehAmmo(P.veh);
+  const vArmed=P.veh&&!isUnarmedVeh(vtp);
+  vehFireBtn.style.display=vArmed?'block':'none';
+  if(rearmBtn){rearmBtn.style.display=vArmed?'inline-block':'none';if(vArmed){const rc=getVehAmmoRefillCost(P.veh);rearmBtn.textContent=rc>0?('🔸 Rearm $'+rc):'🔸 Full'}}
+  if(vArmed){const lbl=(vtp=='tank'||vtp=='mlrs')?'SHELL':(vtp=='chopper'||vtp=='bradley'||vtp=='apc')?'BURST':'MG';vehFireBtn.innerHTML=P.veh.ammo>0?('FIRE '+lbl+'<br>'+P.veh.ammo+'/'+P.veh.maxAmmo):'EMPTY<br>REARM'}
   const hasSiren=(vtp=='swat'||vtp=='ambulance'||vtp=='med_transport');
   sirenBtn.style.display=(P.veh&&hasSiren)?'block':'none';
   if(P.veh&&hasSiren)sirenBtn.style.background=P.veh.siren?'#b91c1ce0':'#1e3a8ae0';
@@ -1370,9 +1374,9 @@ function doInteract(){if(over||paused||P.veh)return false;const it=getInteractTa
     faction:FACTION,tech:TECH,contract:CONTRACT,victory:VICTORY_SHOWN,nextUid:NEXT_UNIT_ID,nextSid:NEXT_SQUAD_ID,rallyCityId,escortOrder,
     natDip:NATIONS.map(n=>({id:n.id,dip:n.dip,rel:n.rel??0,abandoned:!!n.abandoned,vassal:!!n.vassal,warned:!!n.warned,won:n.won||0,lost:n.lost||0})),
     p:{x:P.x,y:P.y,hp:P.hp,arm:P.arm,stam:P.stam,wpn:P.wpn,inv:P.inv,temp:P.temp,inBuilding:P.inBuilding||null,extDoor:P.extDoor||null},
-    veh:VEH.map(v=>({id:v.id,type:v.type,x:v.x,y:v.y,ang:v.ang,turAng:v.turAng||v.ang,fuel:v.fuel,maxFuel:v.maxFuel,hp:v.hp||240,mhp:v.mhp||240,col:v.col,siren:!!v.siren,inv:v.inv,trunkMax:v.trunkMax||14})),
+   veh:VEH.map(v=>({id:v.id,type:v.type,x:v.x,y:v.y,ang:v.ang,turAng:v.turAng||v.ang,fuel:v.fuel,maxFuel:v.maxFuel,ammo:v.ammo,maxAmmo:v.maxAmmo,hp:v.hp||240,mhp:v.mhp||240,col:v.col,siren:!!v.siren,inv:v.inv,trunkMax:v.trunkMax||14})),
     squads:SQUADS.map(sq=>({id:sq.id,name:sq.name,leaderId:sq.leaderId,memberIds:sq.memberIds,targetCityId:sq.targetCityId,sectorIdx:sq.sectorIdx,formation:sq.formation,patrolIdx:sq.patrolIdx||0,regroupX:sq.regroupX,regroupY:sq.regroupY,state:sq.state})),
-    army:ARMY_UNITS.map(u=>({id:u.id,type:u.type,camo:u.camo,squadId:u.squadId||null,slotIdx:u.slotIdx||0,x:u.x,y:u.y,ang:u.ang,turAng:u.turAng||u.ang,hp:u.hp,mhp:u.mhp,ammo:u.ammo??24,fuel:u.fuel??100,maxFuel:u.maxFuel??100,targetCityId:u.targetCityId,homeCityId:u.homeCityId,followId:u.followId||null,escortMe:!!u.escortMe,workMode:!!u.workMode,holdX:u.holdX??u.x,holdY:u.holdY??u.y,guardPt:u.guardPt||null,route:u.route||[],state:u.state,kills:u.kills,droppedTroops:!!u.droppedTroops,inv:u.inv||[],trunkMax:u.trunkMax||10,siren:!!u.siren})),
+    army:ARMY_UNITS.map(u=>({id:u.id,type:u.type,camo:u.camo,squadId:u.squadId||null,slotIdx:u.slotIdx||0,x:u.x,y:u.y,ang:u.ang,turAng:u.turAng||u.ang,hp:u.hp,mhp:u.mhp,ammo:u.ammo??24,maxAmmo:u.maxAmmo,fuel:u.fuel??100,maxFuel:u.maxFuel??100,targetCityId:u.targetCityId,homeCityId:u.homeCityId,followId:u.followId||null,escortMe:!!u.escortMe,workMode:!!u.workMode,holdX:u.holdX??u.x,holdY:u.holdY??u.y,guardPt:u.guardPt||null,route:u.route||[],state:u.state,kills:u.kills,droppedTroops:!!u.droppedTroops,inv:u.inv||[],trunkMax:u.trunkMax||10,siren:!!u.siren})),
     aiArmy:AI_ARMIES.slice(0,24).map(a=>({id:a.id,nat:a.nat,type:a.type,col:a.col,x:a.x,y:a.y,ang:a.ang,hp:a.hp,mhp:a.mhp,tx:a.tx,ty:a.ty,finalTx:a.finalTx??null,finalTy:a.finalTy??null,targetCityId:a.targetCityId,cityId:a.cityId??null,isGarrison:!!a.isGarrison,isConvoy:!!a.isConvoy,isCmd:!!a.isCmd,surrendered:!!a.surrendered,patX:a.patX??a.x,patY:a.patY??a.y})),
     basePeople:BASE_PEOPLE.map(b=>({id:b.id,name:b.name,role:b.role,x:b.x,y:b.y,col:b.col,hp:b.hp||90})),
     rescuedHouses:Object.keys(RESCUED_HOUSES),searchedConts:Object.keys(SEARCHED_CONTS),
@@ -1959,8 +1963,22 @@ function finishReload(){if(!reloadWpn)return;const w=reloadWpn,aType=w=='rpg'?'r
 function toggleDrive(){
   if(over||paused||P.inBuilding)return;
   if(P.veh){const v=P.veh;P.veh=null;v.spd=0;v.steer=0;P.x=v.x-Math.sin(v.ang)*1.4;P.y=v.y+Math.cos(v.ang)*1.4;if(!ok(P.x,P.y,true,false)){P.x=v.x;P.y=v.y}RECRUITS.forEach((r,idx)=>{r.inVeh=null;r.x=v.x+Math.cos(v.ang+idx*1.5)*1.5;r.y=v.y+Math.sin(v.ang+idx*1.5)*1.5});sfx.door();resetInputs();syncUI()}
-  else{const v=nearVehicle();if(!v)return;if(v.hp<=0)v.hp=40;if(v.fuel==null){v.fuel=100;v.maxFuel=v.type=='truck_tanker'?200:100}if(v.turAng==null)v.turAng=v.ang;if(v.spd==null)v.spd=0;if(v.steer==null)v.steer=0;if(!v.inv)v.inv=[];P.veh=v;RECRUITS.forEach(r=>r.inVeh=v);sfx.door();resetInputs();syncUI()}
+  else{const v=nearVehicle();if(!v)return;if(v.hp<=0)v.hp=40;if(v.fuel==null){v.fuel=100;v.maxFuel=v.type=='truck_tanker'?200:100}if(v.turAng==null)v.turAng=v.ang;if(v.spd==null)v.spd=0;if(v.steer==null)v.steer=0;if(!v.inv)v.inv=[];initVehAmmo(v);P.veh=v;RECRUITS.forEach(r=>r.inVeh=v);sfx.door();resetInputs();syncUI()}
 }
+const VEH_AMMO={
+  tank:{max:12,cost:180},
+  mlrs:{max:18,cost:120},
+  bradley:{max:60,cost:25},
+  chopper:{max:80,cost:28},
+  apc:{max:60,cost:22},
+  humvee_armored:{max:65,cost:18},
+  humvee:{max:50,cost:16},
+  swat:{max:45,cost:16},
+  cmd_veh:{max:50,cost:16}
+};
+function initVehAmmo(v){if(!v||isUnarmedVeh(v.type))return;const cfg=VEH_AMMO[v.type]||{max:50,cost:4};if(v.maxAmmo==null){v.maxAmmo=cfg.max;v.ammo=cfg.max}else if(v.ammo==null)v.ammo=v.maxAmmo}
+function getVehAmmoRefillCost(v){if(!v||isUnarmedVeh(v.type))return 0;initVehAmmo(v);const cfg=VEH_AMMO[v.type]||{max:50,cost:4};return Math.max(0,Math.ceil((v.maxAmmo-v.ammo)*cfg.cost))}
+function refillActiveVehicleAmmo(){if(!P.veh)return;const v=P.veh;if(isUnarmedVeh(v.type))return;initVehAmmo(v);if(v.ammo>=v.maxAmmo){pushToast('Ammo already full!','#4ade80');return}const cost=getVehAmmoRefillCost(v);if(MONEY<cost){pushToast('Need $'+cost.toLocaleString()+' to refill ammo!','#ff8a80');return}MONEY-=cost;v.ammo=v.maxAmmo;sfx.reload();sfx.cash();pushToast('🔸 Ammo refilled (-$'+cost.toLocaleString()+')','#ffd27a');syncUI()}
 function refuelActiveVehicle(){if(!P.veh)return;const v=P.veh;if((v.fuel??100)>=(v.maxFuel||100)){pushToast('Tank already full!','#4ade80');return}if(takeItem(P.inv,'gas',1)||takeItem(v.inv,'gas',1)){v.fuel=Math.min(v.maxFuel||100,(v.fuel??0)+55);sfx.pick();pushToast('⛽ Refueled +55%','#ffd27a');syncUI()}else pushToast('No Gas Can in bag or trunk!','#ff8a80')}
 function fixActiveVehicle(){if(!P.veh)return;const v=P.veh,mhp=v.mhp||240;if((v.hp??mhp)>=mhp){pushToast('Vehicle already 100% HP!','#4ade80');return}if(takeItem(P.inv,'metal',2)||takeItem(v.inv,'metal',2)){v.hp=Math.min(mhp,(v.hp||mhp)+70);sfx.build();pushToast('🔧 Repaired +70 HP!','#4ade80');syncUI()}else pushToast('Need 2 Metal in bag or trunk!','#ff8a80')}
 function unstuckActiveVehicle(){if(!P.veh)return;const v=P.veh;for(let r=1;r<7;r++)for(let a=0;a<8;a++){const ang=a*.785,nx=v.x+Math.cos(ang)*r,ny=v.y+Math.sin(ang)*r;if(ok(nx,ny,true,true)){v.x=nx;v.y=ny;v.spd=0;sfx.door();pushToast('↩ Vehicle nudged clear','#60a5fa');return}}}
@@ -1969,10 +1987,13 @@ function sleepInBed(){if(!nearBed())return;const hrNow=(12+t/DAY*24)%24,addHrs=h
 function fireVehicleWeapon(){
   if(over||paused||!P.veh||P.cd>0)return;const v=P.veh,a=v.turAng!=null?v.turAng:v.ang;
   if(isUnarmedVeh(v.type))return;
-  if(v.type=='tank'||v.type=='mlrs'){P.cd=v.type=='mlrs'?1.4:1.05;v.flash=.22;sfx.cannon();shake=Math.min(10,shake+6.5);const cnt=v.type=='mlrs'?3:1;for(let i=0;i<cnt;i++){const aa=a+(cnt>1?(i-1)*.12:0);ROCKETS.push({x:v.x+Math.cos(aa)*1.8,y:v.y+Math.sin(aa)*1.8,vx:Math.cos(aa)*21,vy:Math.sin(aa)*21,t:.95,rad:4.5+(TECH.arm||0)*.25,dmg:30*getTechArmMult(),col:'#ffb347'})}burst(v.x+Math.cos(a)*2.0,v.y+Math.sin(a)*2.0,26,'#ffe082',8,3.2);alertZombies(v.x,v.y,28)}
-  else if(v.type=='bradley'||v.type=='chopper'||v.type=='apc'){P.cd=.12;v.flash=.09;sfx.rifle();BULS.push({x:v.x+Math.cos(a)*1.2,y:v.y+Math.sin(a)*1.2,vx:Math.cos(a)*29,vy:Math.sin(a)*29,t:.65,dmg:(v.type=='apc'?4.0:5.0)*getTechArmMult(),byP:true});spawnShellCasing(v.x,v.y,a);alertZombies(v.x,v.y,20)}
-  else if(v.type=='humvee'||v.type=='humvee_armored'||v.type=='swat'||v.type=='cmd_veh'){P.cd=.13;v.flash=.08;sfx.rifle();BULS.push({x:v.x+Math.cos(a)*1.1,y:v.y+Math.sin(a)*1.1,vx:Math.cos(a)*27,vy:Math.sin(a)*27,t:.62,dmg:(v.type=='humvee_armored'?3.8:2.8)*getTechArmMult(),byP:true});spawnShellCasing(v.x,v.y,a);alertZombies(v.x,v.y,18)}
+  initVehAmmo(v);
+  if(v.ammo<=0){P.cd=.3;pushToast('🔸 Out of ammo! Tap Rearm ($'+getVehAmmoRefillCost(v)+')','#ef4444','veh_empty');return}
+  if(v.type=='tank'||v.type=='mlrs'){const cnt=v.type=='mlrs'?Math.min(3,v.ammo):1;v.ammo-=cnt;P.cd=v.type=='mlrs'?1.4:1.05;v.flash=.22;sfx.cannon();shake=Math.min(10,shake+6.5);for(let i=0;i<cnt;i++){const aa=a+(cnt>1?(i-1)*.12:0);ROCKETS.push({x:v.x+Math.cos(aa)*1.8,y:v.y+Math.sin(aa)*1.8,vx:Math.cos(aa)*21,vy:Math.sin(aa)*21,t:.95,rad:4.5+(TECH.arm||0)*.25,dmg:30*getTechArmMult(),col:'#ffb347'})}burst(v.x+Math.cos(a)*2.0,v.y+Math.sin(a)*2.0,26,'#ffe082',8,3.2);alertZombies(v.x,v.y,28)}
+  else if(v.type=='bradley'||v.type=='chopper'||v.type=='apc'){v.ammo--;P.cd=.12;v.flash=.09;sfx.rifle();BULS.push({x:v.x+Math.cos(a)*1.2,y:v.y+Math.sin(a)*1.2,vx:Math.cos(a)*29,vy:Math.sin(a)*29,t:.65,dmg:(v.type=='apc'?4.0:5.0)*getTechArmMult(),byP:true});spawnShellCasing(v.x,v.y,a);alertZombies(v.x,v.y,20)}
+  else if(v.type=='humvee'||v.type=='humvee_armored'||v.type=='swat'||v.type=='cmd_veh'){v.ammo--;P.cd=.13;v.flash=.08;sfx.rifle();BULS.push({x:v.x+Math.cos(a)*1.1,y:v.y+Math.sin(a)*1.1,vx:Math.cos(a)*27,vy:Math.sin(a)*27,t:.62,dmg:(v.type=='humvee_armored'?3.8:2.8)*getTechArmMult(),byP:true});spawnShellCasing(v.x,v.y,a);alertZombies(v.x,v.y,18)}
   if(BULS.length>64)BULS.splice(0,BULS.length-64);
+  syncUI();
 }
 function toggleSwatSiren(){if(!P.veh||!(P.veh.type=='swat'||P.veh.type=='ambulance'||P.veh.type=='med_transport'))return;P.veh.siren=!P.veh.siren;if(P.veh.siren){sfx.siren();pushToast('🚨 Siren ON — luring hordes!','#60a5fa')}syncUI()}
 
@@ -3338,7 +3359,9 @@ function draw(){
   if(P.veh){
     const vn={humvee:'HUMVEE M998',humvee_armored:'M1151 ARMORED',mil_jeep:'M151 JEEP',ambulance:'M997 AMBULANCE',med_transport:'M1133 MEV',util_truck:'UTILITY TRUCK',truck_tanker:'FUEL TANKER',cmd_veh:'M577 COMMAND',arv:'M88 ARV',tank:'M1 ABRAMS',swat:'SWAT VAN',truck_cargo:'CARGO 6x6',truck_troop:'TROOP 6x6',apc:'ARMORED APC',bradley:'BRADLEY IFV',mlrs:'MLRS ROCKETS',chopper:'GUNSHIP HELI'}[P.veh.type]||'VEHICLE';
     g.fillStyle='#1c231f';g.fillRect(18,98,300,10);g.fillStyle='#ca8a04';g.fillRect(18,98,300*((P.veh.fuel??100)/(P.veh.maxFuel||100)),10);
-    g.fillStyle='#111';g.font='bold 9.5px system-ui';g.fillText('⛽ '+vn+' '+Math.ceil(P.veh.fuel??100)+'% · HP '+Math.round(P.veh.hp||240)+' · SPD '+Math.abs(P.veh.spd||0).toFixed(1),24,106);
+    initVehAmmo(P.veh);
+    const vAmmoTxt=isUnarmedVeh(P.veh.type)?'':(' · 🔸'+P.veh.ammo+'/'+P.veh.maxAmmo);
+    g.fillStyle='#111';g.font='bold 9.5px system-ui';g.fillText('⛽ '+vn+' '+Math.ceil(P.veh.fuel??100)+'% · HP '+Math.round(P.veh.hp||240)+vAmmoTxt+' · SPD '+Math.abs(P.veh.spd||0).toFixed(1),24,106);
   }
   if(WP){const wd=Math.round(Math.hypot(WP.x-P.x,WP.y-P.y));g.fillStyle='#090d0bda';g.fillRect(10,P.veh?124:108,128,22);g.fillStyle='#ef4444';g.font='bold 11px system-ui';g.fillText('📍 '+wd+'m',18,P.veh?139:123)}
   if(over){g.fillStyle='#050709f0';g.fillRect(0,0,W,H);g.fillStyle='#f1f5f9';g.textAlign='center';g.font='bold 34px system-ui';g.fillText('You didn’t make it',W/2,H/2-20);g.font='15px system-ui';g.fillText('Kills: '+kills+' · Survived '+Math.floor(t)+'s',W/2,H/2+14);g.textAlign='left'}
@@ -3446,6 +3469,7 @@ rescueBtn.addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();res
 bedBtn.addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();sleepInBed()});
 dashBtn.addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();doDash()});
 document.getElementById('refuelBtn').addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();refuelActiveVehicle()});
+document.getElementById('rearmBtn').addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();refillActiveVehicleAmmo()});
 document.getElementById('fixVehBtn').addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();fixActiveVehicle()});
 document.getElementById('unstuckBtn').addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();unstuckActiveVehicle()});
 [setModal,bagModal,sqdModal,chestModal,libModal,cmdModal,confirmModal,talkModal,bldBar,hotbarEl,escortBar,vehUtil].forEach(el=>el.addEventListener('pointerdown',e=>e.stopPropagation()));
