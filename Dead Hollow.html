@@ -2133,7 +2133,87 @@ function drawChopper(v){
   const[rx,ry]=p(-.12,0,alt+23);g.fillStyle='#1f2428';g.fillRect(rx-3,ry,6,7);if(flying){g.fillStyle='rgba(203,213,225,.14)';g.beginPath();g.ellipse(rx,ry,58,28,0,0,7);g.fill();g.strokeStyle='rgba(226,232,240,.22)';g.lineWidth=1.5;g.stroke()}for(let k=0;k<4;k++){const a=rot+k*1.5708,bx=Math.cos(a)*56,by=Math.sin(a)*26,tx=Math.cos(a)*48,ty=Math.sin(a)*22.5;g.strokeStyle='#1f2937';g.lineWidth=4.2;g.lineCap='butt';g.beginPath();g.moveTo(rx,ry);g.lineTo(rx+tx,ry+ty);g.stroke();g.strokeStyle='#eab308';g.lineWidth=4.2;g.beginPath();g.moveTo(rx+tx,ry+ty);g.lineTo(rx+bx,ry+by);g.stroke()}g.fillStyle='#334155';g.beginPath();g.arc(rx,ry,4.8,0,7);g.fill();
 }
 
-function drawHumvee(v,tint){const gz=fastZ(v.x,v.y),X=sx(v.x,v.y),Y=sy_(v.x,v.y)-gz,base=tint||'#c4b596';g.fillStyle='rgba(0,0,0,.44)';g.beginPath();g.ellipse(X,Y+5,40,18,0,0,7);g.fill();wheelBox3(v,gz,-.86,-.64,0,.28,11);wheelBox3(v,gz,-.86,.64,0,.28,11);wheelBox3(v,gz,.86,-.64,v.steer||0,.28,11);wheelBox3(v,gz,.86,.64,v.steer||0,.28,11);box3(v,gz,-1.52,-1.32,-.28,.28,8,20,'#1c1f22','#121416','#16181a');box3(v,gz,-1.34,1.34,-.65,.65,5,18,shade(base,1.03),shade(base,.84),shade(base,.70));box3(v,gz,1.34,1.46,-.54,.54,8,16,'#222528','#181a1c','#1e2022');box3(v,gz,.34,1.28,-.56,.56,18,21,shade(base,1.08),shade(base,.90),shade(base,.74));box3(v,gz,-1.22,.36,-.60,.60,18,32,shade(base,1.08),shade(base,.82),shade(base,.68));box3(v,gz,.30,.39,-.50,.50,21,29,'#3a4854','#2c3944','#28343e');const ta=v.turAng??v.ang,[m0x,m0y]=proj3(v,gz,-.38,0,33,ta),[m1x,m1y]=proj3(v,gz,.58,0,33,ta);g.strokeStyle='#181a1c';g.lineWidth=3.4;g.beginPath();g.moveTo(m0x,m0y);g.lineTo(m1x,m1y);g.stroke();if(v.flash>0){g.fillStyle='#ffe082';g.beginPath();g.arc(m1x,m1y,6.5,0,7);g.fill()}for(const ly of[-.42,.42]){const[hx,hy]=proj3(v,gz,1.36,ly,12);g.fillStyle=(P.veh==v||v.state||v.isGarrison||v.isConvoy)?'#fff3a1':'#8e969c';g.beginPath();g.arc(hx,hy,3,0,7);g.fill();const[tx,ty]=proj3(v,gz,-1.36,ly,12);g.fillStyle='#9c2622';g.beginPath();g.arc(tx,ty,2.4,0,7);g.fill()}}
+function drawHumvee(v,tint){
+  const gz=fastZ(v.x,v.y),X=sx(v.x,v.y),Y=sy_(v.x,v.y)-gz,base=tint||'#4a5443',ta=v.turAng??v.ang;
+  // 1. Ground Shadow
+  g.fillStyle='rgba(0,0,0,.46)';g.beginPath();g.ellipse(X,Y+5,44,20,0,0,7);g.fill();
+
+  // 2. Heavy Combat Wheels & Hubs
+  wheelBox3(v,gz,-.92,-.68,0,.30,12);
+  wheelBox3(v,gz,-.92,.68,0,.30,12);
+  wheelBox3(v,gz,.92,-.68,v.steer||0,.30,12);
+  wheelBox3(v,gz,.92,.68,v.steer||0,.30,12);
+
+  // 3. Lower Armored Chassis & Rocker Panels
+  box3(v,gz,-1.42,1.38,-.68,.68,5,15,shade(base,.90),shade(base,.78),shade(base,.65));
+  // Front Heavy Bumper / Winch Guard & Risers (from blueprint front view)
+  box3(v,gz,1.40,1.52,-.66,.66,7,17,'#1f2422','#151816','#101211');
+  box3(v,gz,1.44,1.49,-.38,-.34,17,25,'#1a1f1d','#151816','#101211');
+  box3(v,gz,1.44,1.49,.34,.38,17,25,'#1a1f1d','#151816','#101211');
+  box3(v,gz,1.44,1.49,-.38,.38,24,26,'#1a1f1d','#151816','#101211');
+
+  // 4. Slant-Back Rear Hatch & Cargo Bed (Iconic blueprint slant profile)
+  box3(v,gz,-1.40,-.62,-.64,.64,15,22,shade(base,.96),shade(base,.80),shade(base,.68));
+  box3(v,gz,-1.38,-.66,-.60,.60,22,27,shade(base,.86),shade(base,.72),shade(base,.62));
+
+  // 5. Main Crew Cabin (Armored 4-Door Hull)
+  box3(v,gz,-.66,.38,-.65,.65,15,29,shade(base,1.06),shade(base,.84),shade(base,.70));
+  // Sloped Hood & Front Grille Area
+  box3(v,gz,.36,1.34,-.62,.62,15,21,shade(base,1.04),shade(base,.88),shade(base,.72));
+
+  // 6. Armored Windshield & Side Ballistic Glass Windows
+  box3(v,gz,.32,.40,-.54,.54,21,28,'#2a3b45','#1d2830','#162028');
+  box3(v,gz,-.58,.26,-.66,-.64,22,27,'#2a3b45','#1a242c','#162028');
+  box3(v,gz,-.58,.26,.64,.66,22,27,'#2a3b45','#1a242c','#162028');
+
+  // 7. Right A-Pillar Deep-Water Fording Snorkel (Distinctive blueprint feature)
+  box3(v,gz,.36,.44,-.70,-.62,14,35,'#1d211f','#141816','#0f1210');
+  box3(v,gz,.34,.46,-.72,-.60,34,37,'#151917','#111412','#0a0d0b');
+
+  // 8. Combat Mirrors (Protruding from front door pillars)
+  for(const my of[-.74,.74]){
+    box3(v,gz,.36,.44,my>0?.66:.70,my>0?.70:.66,21,23,'#1c1f21','#141618','#101213');
+    box3(v,gz,.38,.42,my>0?.70:.76,my>0?.76:.70,20,25,'#262b2e','#191d1f','#101315');
+  }
+
+  // 9. Up-Armored Gunner Station (O-GPK Turret Cupola tracking target angle)
+  // Turret Ring & Base Shield
+  box3(v,gz,-.28,.28,-.46,.46,29,32,'#28302c','#1d2220','#181d1a',ta);
+  // Multi-Sided Armored Gunner Shield Walls (Front & Sides)
+  box3(v,gz,-.24,.24,-.44,-.36,32,41,shade(base,.94),shade(base,.80),shade(base,.66),ta);
+  box3(v,gz,-.24,.24,.36,.44,32,41,shade(base,.94),shade(base,.80),shade(base,.66),ta);
+  box3(v,gz,.18,.26,-.38,.38,32,41,shade(base,1.06),shade(base,.86),shade(base,.72),ta);
+  // Ballistic Glass Viewports in Gun Shield
+  box3(v,gz,.25,.27,-.30,-.08,35,38,'#38bdf8','#0284c7','#0369a1',ta);
+  box3(v,gz,.25,.27,.08,.30,35,38,'#38bdf8','#0284c7','#0369a1',ta);
+  // Gunner Helmet Silhouette inside Turret
+  const[ghX,ghY]=proj3(v,gz,-.04,0,37,ta);
+  g.fillStyle='#1c231f';g.beginPath();g.arc(ghX,ghY,3.6,0,7);g.fill();
+
+  // 10. Heavy Machine Gun (.50 Cal M2 with Receiver, Ammo Box & Extended Barrel)
+  box3(v,gz,.04,.42,.12,.28,34,38,'#4a543f','#343b2c','#262c20',ta); // Ammo Can
+  box3(v,gz,.06,.46,-.06,.06,35,39,'#1a1d20','#121517','#0d0f11',ta); // Gun Receiver
+  const[m0x,m0y]=proj3(v,gz,.44,0,37,ta),[m1x,m1y]=proj3(v,gz,1.52,0,37,ta);
+  g.strokeStyle='#141719';g.lineWidth=4.2;g.lineCap='round';g.beginPath();g.moveTo(m0x,m0y);g.lineTo(m1x,m1y);g.stroke();
+  g.strokeStyle='#4b5358';g.lineWidth=2.2;g.beginPath();g.moveTo(m0x,m0y);g.lineTo(m1x,m1y);g.stroke();
+  if(v.flash>0){
+    drawMuzzleStar(m1x,m1y,ta,11);
+    g.fillStyle='#fff';g.beginPath();g.arc(m1x,m1y,4,0,7);g.fill();
+  }
+
+  // 11. Rear Military Whip Antenna (sways with vehicle speed)
+  const[antBaseX,antBaseY]=proj3(v,gz,-1.35,.55,27),sway=(v.spd||0)*1.8;
+  g.strokeStyle='#475569';g.lineWidth=1.8;g.beginPath();g.moveTo(antBaseX,antBaseY);g.quadraticCurveTo(antBaseX-sway*.6,antBaseY-16,antBaseX-sway*1.2,antBaseY-34);g.stroke();
+
+  // 12. Headlights & Taillights
+  for(const ly of[-.42,.42]){
+    const[hx,hy]=proj3(v,gz,1.38,ly,13);
+    g.fillStyle=(P.veh==v||v.state||v.isGarrison||v.isConvoy)?'#fff4b8':'#737d84';
+    g.beginPath();g.arc(hx,hy,2.8,0,7);g.fill();
+    const[tx,ty]=proj3(v,gz,-1.42,ly,13);
+    g.fillStyle='#991b1b';g.beginPath();g.arc(tx,ty,2.3,0,7);g.fill();
+  }
+}                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 
 function drawTank(v){const gz=fastZ(v.x,v.y),X=sx(v.x,v.y),Y=sy_(v.x,v.y)-gz,ta=v.turAng??v.ang;g.fillStyle='rgba(0,0,0,.52)';g.beginPath();g.ellipse(X,Y+6,54,24,0,0,7);g.fill();box3(v,gz,-1.75,1.75,-.98,-.62,0,12,'#1e2022','#141618','#111315');box3(v,gz,-1.75,1.75,.62,.98,0,12,'#1e2022','#141618','#111315');for(let wi=-3;wi<=3;wi++)for(const sySide of[-.99,.99]){const[wx,wy]=proj3(v,gz,wi*.46,sySide,5);g.fillStyle='#2a2d30';g.beginPath();g.arc(wx,wy,3.8,0,7);g.fill();g.strokeStyle='#111';g.lineWidth=1;g.stroke()}box3(v,gz,-1.82,1.82,-.94,.94,8,20,'#6e7276','#55585c','#45484c');box3(v,gz,-1.15,.95,-.70,.70,20,35,'#72767a','#5b5f63','#474a4e',ta);box3(v,gz,-1.52,-1.15,-.64,.64,23,34,'#26292c','#181a1c','#151719',ta);const[b0x,b0y]=proj3(v,gz,.88,0,28,ta),[b1x,b1y]=proj3(v,gz,2.78,0,28,ta),[bEx,bEy]=proj3(v,gz,1.72,0,28,ta);g.strokeStyle='#1d1f21';g.lineWidth=7.5;g.lineCap='round';g.beginPath();g.moveTo(b0x,b0y);g.lineTo(b1x,b1y);g.stroke();g.strokeStyle='#5c6064';g.lineWidth=4.5;g.beginPath();g.moveTo(b0x,b0y);g.lineTo(b1x,b1y);g.stroke();g.fillStyle='#3a3d40';g.beginPath();g.arc(bEx,bEy,5,0,7);g.fill();if(v.flash>0){g.fillStyle='#ffe082';g.beginPath();g.arc(b1x,b1y,15,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(b1x,b1y,7,0,7);g.fill()}}
 function drawAPC(v){const gz=fastZ(v.x,v.y),X=sx(v.x,v.y),Y=sy_(v.x,v.y)-gz,col='#556256';g.fillStyle='rgba(0,0,0,.48)';g.beginPath();g.ellipse(X,Y+6,48,21,0,0,7);g.fill();for(const ax of[-1.25,-.45,.45,1.2]){wheelBox3(v,gz,ax,-.74,0,.28,11);wheelBox3(v,gz,ax,.74,0,.28,11)}box3(v,gz,-1.65,1.58,-.76,.76,7,25,shade(col,1.08),shade(col,.85),shade(col,.70));box3(v,gz,-1.52,.98,-.66,.66,25,31,shade(col,1.14),shade(col,.9),shade(col,.74));box3(v,gz,.95,1.12,-.52,.52,22,29,'#26323a','#1a2228','#151b20');const ta=v.turAng??v.ang,[m0x,m0y]=proj3(v,gz,.1,0,33,ta),[m1x,m1y]=proj3(v,gz,1.15,0,33,ta);g.strokeStyle='#181a1c';g.lineWidth=4.5;g.beginPath();g.moveTo(m0x,m0y);g.lineTo(m1x,m1y);g.stroke();if(v.flash>0){g.fillStyle='#ffe082';g.beginPath();g.arc(m1x,m1y,8,0,7);g.fill()}}
 function drawBradley(v){const gz=fastZ(v.x,v.y),X=sx(v.x,v.y),Y=sy_(v.x,v.y)-gz,ta=v.turAng??v.ang,col='#7d745c';g.fillStyle='rgba(0,0,0,.5)';g.beginPath();g.ellipse(X,Y+6,50,22,0,0,7);g.fill();box3(v,gz,-1.6,1.6,-.92,-.58,0,12,'#1e2022','#141618','#111315');box3(v,gz,-1.6,1.6,.58,.92,0,12,'#1e2022','#141618','#111315');box3(v,gz,-1.65,1.62,-.86,.86,8,22,shade(col,1.06),shade(col,.84),shade(col,.68));box3(v,gz,-.72,.65,-.55,.55,22,34,shade(col,1.12),shade(col,.88),shade(col,.72),ta);box3(v,gz,-.35,.32,.55,.82,25,35,'#4a4538','#383328','#2f2b22',ta);const[b0x,b0y]=proj3(v,gz,.58,0,28,ta),[b1x,b1y]=proj3(v,gz,2.15,0,28,ta);g.strokeStyle='#1d1f21';g.lineWidth=5.2;g.beginPath();g.moveTo(b0x,b0y);g.lineTo(b1x,b1y);g.stroke();g.strokeStyle='#9ca3af';g.lineWidth=2.6;g.beginPath();g.moveTo(b0x,b0y);g.lineTo(b1x,b1y);g.stroke();if(v.flash>0){g.fillStyle='#fde047';g.beginPath();g.arc(b1x,b1y,10,0,7);g.fill()}}
