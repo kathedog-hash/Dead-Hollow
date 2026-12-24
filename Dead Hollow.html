@@ -136,19 +136,19 @@ button{font-family:inherit;cursor:pointer;color:#fff}
 .cmdstats .lost{color:#fca5a5}
 .cmdstats button.mini{padding:2px 6px;font-size:9.5px;border-radius:5px;border:1px solid #fff3;background:#222c26}
 .cmdGrid{display:flex;gap:9px;flex:1;min-height:0;overflow:hidden}
-.cmdLeft{flex:3.1;min-width:290px;display:flex;flex-direction:column;gap:5px;min-height:0;overflow:auto}
-.cmdRight{flex:0.95;min-width:240px;display:flex;flex-direction:column;gap:7px;min-height:0;overflow:auto;padding-right:2px}
-#cmdMap{width:100%;height:68vh;min-height:260px;border-radius:10px;border:1.5px solid #ffd27a55;background:#081a28;display:block;touch-action:none;cursor:crosshair;flex-shrink:0}
-#cmdMap.big{height:76vh}
+.cmdLeft{flex:2.3;min-width:290px;display:flex;flex-direction:column;gap:5px;min-height:0;overflow:auto}
+.cmdRight{flex:1;min-width:250px;display:flex;flex-direction:column;gap:7px;min-height:0;overflow:auto;padding-right:2px}
+#cmdMap{width:100%;height:50vh;min-height:210px;border-radius:10px;border:1.5px solid #ffd27a55;background:#081a28;display:block;touch-action:none;cursor:crosshair;flex-shrink:0}
+#cmdMap.big{height:66vh}
 #cmdTabMap.fullmap .cmdRight{display:none}
 #cmdTabMap.fullmap .cmdLeft{flex:1;max-height:none;border-bottom:none;overflow:hidden}
-#cmdTabMap.fullmap #cmdMap{flex:1;height:auto;min-height:0}
+#cmdTabMap.fullmap #cmdMap{width:100%;flex:1;height:auto;max-height:none;min-height:0}
 @media (max-width:760px){
-  .cmdGrid{flex-direction:column}
-  .cmdLeft{flex:0 0 auto;max-height:66vh;overflow:hidden;border-bottom:1px solid #fff2;padding-bottom:5px}
-  #cmdMap{height:52vh;min-height:240px}
-  #cmdMap.big{height:64vh}
-  .cmdRight{flex:1;min-height:0;overflow:auto}
+  .cmdGrid{flex-direction:column;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+  .cmdLeft{flex:0 0 auto;min-width:0;max-height:none;overflow:visible;border-bottom:1px solid #fff2;padding-bottom:6px}
+  #cmdMap{width:calc(100% - 18px);align-self:center;height:38vh;min-height:200px;max-height:310px}
+  #cmdMap.big{height:56vh;max-height:none}
+  .cmdRight{flex:0 0 auto;min-width:0;overflow:visible;padding-bottom:12px}
 }
 #cmdUnitSelBar{display:none;background:#13211a;border:1px solid #4ade8088;border-radius:8px;padding:5px 8px;font-size:10.5px;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;flex-shrink:0}
 #cmdUnitSelBar button{padding:3px 7px;border-radius:6px;border:1px solid #fff3;background:#223029;font-size:9.5px;font-weight:700}
