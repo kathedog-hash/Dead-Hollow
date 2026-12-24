@@ -2297,6 +2297,7 @@ function drawMountain(c,cold,a){const X=sx(c.x,c.y),Y=sy_(c.x,c.y),r=c.rh,ox0=(h
 function proj3(v,gz,lx,ly,lz,angOverride){const a=angOverride!=null?angOverride:v.ang,ca=Math.cos(a),sa=Math.sin(a),wx=v.x+lx*ca-ly*sa,wy=v.y+lx*sa+ly*ca;return[sx(wx,wy),sy_(wx,wy)-gz-lz]}
 function box3(v,gz,x0,x1,y0,y1,z0,z1,topC,sideA,sideB,angOverride){const a=angOverride!=null?angOverride:v.ang,ca=Math.cos(a),sa=Math.sin(a),p=(x,y,z)=>proj3(v,gz,x,y,z,a),f000=p(x0,y0,z0),f100=p(x1,y0,z0),f110=p(x1,y1,z0),f010=p(x0,y1,z0),f001=p(x0,y0,z1),f101=p(x1,y0,z1),f111=p(x1,y1,z1),f011=p(x0,y1,z1);if(ca+sa>0)poly([...f100,...f110,...f111,...f101],sideA);if(-ca-sa>0)poly([...f000,...f010,...f011,...f001],sideA);if(ca-sa>0)poly([...f010,...f110,...f111,...f011],sideB);if(sa-ca>0)poly([...f000,...f100,...f101,...f001],sideB);poly([...f001,...f101,...f111,...f011],topC)}
 
+// === UPGRADED 3D-ISO VEHICLE ENGINE (TRUE PROPORTIONS, TAPERED CABS, 3D WHEELS & ROUNDED TANKER) ===
 const _vh = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const _vl3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 const _vqpt = (p0, p1, p2, p3, u, v) => _vl3(_vl3(p0, p1, u), _vl3(p3, p2, u), v);
@@ -2308,7 +2309,7 @@ function vDot(v, nx, ny, angO) {
 }
 function vVis(v, nx, ny, th = -0.02, angO) { return (nx === 0 && ny === 0) ? true : vDot(v, nx, ny, angO) > th; }
 
-function vQuad(v, gz, p0, p1, p2, p3, fill, stroke, lw = 1, angO) {
+function vQuad(v, gz, p0, p1, p2, p3, fill, stroke, lw = 0.8, angO) {
   const a = proj3(v, gz, p0[0], p0[1], p0[2], angO), b = proj3(v, gz, p1[0], p1[1], p1[2], angO);
   const c = proj3(v, gz, p2[0], p2[1], p2[2], angO), d = proj3(v, gz, p3[0], p3[1], p3[2], angO);
   g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(c[0], c[1]); g.lineTo(d[0], d[1]); g.closePath();
@@ -2327,52 +2328,105 @@ function vFaceDecals(v, gz, p0, p1, p2, p3, camoCols, rust, grime, sd, isTop, an
     }
   }
   if (!isTop && grime > 0.08) {
-    g.save(); g.globalAlpha = Math.min(0.42, grime * 0.65);
-    vQuad(v, gz, _vqpt(p0,p1,p2,p3,0,0), _vqpt(p0,p1,p2,p3,1,0), _vqpt(p0,p1,p2,p3,1,0.32), _vqpt(p0,p1,p2,p3,0,0.28), '#433322', null, 0, angO);
+    g.save(); g.globalAlpha = Math.min(0.36, grime * 0.58);
+    vQuad(v, gz, _vqpt(p0,p1,p2,p3,0,0), _vqpt(p0,p1,p2,p3,1,0), _vqpt(p0,p1,p2,p3,1,0.28), _vqpt(p0,p1,p2,p3,0,0.24), '#433322', null, 0, angO);
     g.restore();
   }
-  if (rust > 0.20) {
-    g.save(); g.globalAlpha = Math.min(0.50, rust * 0.62);
-    const u0 = _vh(sd + 71) * 0.60, v0 = isTop ? _vh(sd + 83) * 0.60 : 0.06;
-    vQuad(v, gz, _vqpt(p0,p1,p2,p3,u0,v0), _vqpt(p0,p1,p2,p3,Math.min(0.96,u0+0.26),v0), _vqpt(p0,p1,p2,p3,Math.min(0.96,u0+0.22),Math.min(0.94,v0+0.28)), _vqpt(p0,p1,p2,p3,u0,Math.min(0.94,v0+0.24)), '#7a3f22', null, 0, angO);
+  if (rust > 0.22) {
+    g.save(); g.globalAlpha = Math.min(0.45, rust * 0.55);
+    const u0 = _vh(sd + 71) * 0.60, v0 = isTop ? _vh(sd + 83) * 0.60 : 0.08;
+    vQuad(v, gz, _vqpt(p0,p1,p2,p3,u0,v0), _vqpt(p0,p1,p2,p3,Math.min(0.96,u0+0.24),v0), _vqpt(p0,p1,p2,p3,Math.min(0.96,u0+0.20),Math.min(0.94,v0+0.26)), _vqpt(p0,p1,p2,p3,u0,Math.min(0.94,v0+0.22)), '#7a3f22', null, 0, angO);
     g.restore();
   }
 }
 
-function vBox(v, gz, x0, x1, y0, y1, z0, z1, col, opts = {}) {
-  const angO = opts.ang, stroke = opts.stroke !== undefined ? opts.stroke : 'rgba(0,0,0,.46)';
-  const camo = opts.camo || null, rust = opts.rust || 0, grime = opts.grime || 0, sd = opts.sd || _vSeed(v) + Math.round((x0*11+y0*23+z0*37)*10);
+// 3D Tapered Prism (allows sloped windshields, tapered cabs, flared fenders, sloped hoods!)
+function vPrism(v, gz, bX0, bX1, bY0, bY1, z0, tX0, tX1, tY0, tY1, z1, col, opts = {}) {
+  const angO = opts.ang, stroke = opts.stroke !== undefined ? opts.stroke : 'rgba(0,0,0,.32)';
+  const camo = opts.camo || null, rust = opts.rust || 0, grime = opts.grime || 0, sd = opts.sd || _vSeed(v) + Math.round((bX0*11+bY0*23+z0*37)*10);
   const paint = (p0,p1,p2,p3,fc,fs,isTop) => {
     vQuad(v, gz, p0, p1, p2, p3, fc, null, 0, angO);
-    if (camo || rust > 0.20 || (!isTop && grime > 0.08)) vFaceDecals(v, gz, p0, p1, p2, p3, camo, rust, grime, fs, isTop, angO);
-    if (stroke) vQuad(v, gz, p0, p1, p2, p3, null, stroke, opts.lw || 0.9, angO);
+    if (camo || rust > 0.22 || (!isTop && grime > 0.08)) vFaceDecals(v, gz, p0, p1, p2, p3, camo, rust, grime, fs, isTop, angO);
+    if (stroke) vQuad(v, gz, p0, p1, p2, p3, null, stroke, opts.lw || 0.75, angO);
   };
-  if (vVis(v, -1, 0, -0.02, angO)) paint([x0,y0,z0],[x0,y1,z0],[x0,y1,z1],[x0,y0,z1], shade(col,.62), sd+1, false);
-  if (vVis(v,  1, 0, -0.02, angO)) paint([x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1], shade(col,.82), sd+2, false);
-  if (vVis(v,  0,-1, -0.02, angO)) paint([x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1], shade(col,.68), sd+3, false);
-  if (vVis(v,  0, 1, -0.02, angO)) paint([x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1], shade(col,.76), sd+4, false);
-  paint([x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1], opts.topC || shade(col,1.06), sd+5, true);
+  if (vVis(v, -1, 0, -0.04, angO)) paint([bX0,bY0,z0],[bX0,bY1,z0],[tX0,tY1,z1],[tX0,tY0,z1], shade(col,.64), sd+1, false);
+  if (vVis(v,  1, 0, -0.04, angO)) paint([bX1,bY0,z0],[bX1,bY1,z0],[tX1,tY1,z1],[tX1,tY0,z1], shade(col,.85), sd+2, false);
+  if (vVis(v,  0,-1, -0.04, angO)) paint([bX0,bY0,z0],[bX1,bY0,z0],[tX1,tY0,z1],[tX0,tY0,z1], shade(col,.70), sd+3, false);
+  if (vVis(v,  0, 1, -0.04, angO)) paint([bX0,bY1,z0],[bX1,bY1,z0],[tX1,tY1,z1],[tX0,tY1,z1], shade(col,.78), sd+4, false);
+  paint([tX0,tY0,z1],[tX1,tY0,z1],[tX1,tY1,z1],[tX0,tY1,z1], opts.topC || shade(col,1.08), sd+5, true);
   if (!opts.noEdge) {
-    const a = proj3(v,gz,x0,y0,z1,angO), b = proj3(v,gz,x1,y0,z1,angO), d = proj3(v,gz,x0,y1,z1,angO);
-    g.strokeStyle = 'rgba(255,255,255,.16)'; g.lineWidth = 0.85;
+    const a = proj3(v,gz,tX0,tY0,z1,angO), b = proj3(v,gz,tX1,tY0,z1,angO), d = proj3(v,gz,tX0,tY1,z1,angO);
+    g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 0.8;
     g.beginPath(); g.moveTo(a[0],a[1]); g.lineTo(b[0],b[1]); g.moveTo(a[0],a[1]); g.lineTo(d[0],d[1]); g.stroke();
   }
 }
 
-function vSlope(v, gz, x0, x1, y0, y1, zB, zT0, zT1, col, opts = {}) {
-  const stroke = opts.stroke !== undefined ? opts.stroke : 'rgba(0,0,0,.46)', camo = opts.camo || null, sd = opts.sd || _vSeed(v) + 91;
-  if (vVis(v, 0,-1)) vQuad(v,gz,[x0,y0,zB],[x1,y0,zB],[x1,y0,zT1],[x0,y0,zT0],shade(col,.68),stroke,0.85);
-  if (vVis(v, 0, 1)) vQuad(v,gz,[x0,y1,zB],[x1,y1,zB],[x1,y1,zT1],[x0,y1,zT0],shade(col,.76),stroke,0.85);
-  if (vVis(v, 1, 0)) vQuad(v,gz,[x1,y0,zB],[x1,y1,zB],[x1,y1,zT1],[x1,y0,zT1],shade(col,.82),stroke,0.85);
-  if (vVis(v,-1, 0)) vQuad(v,gz,[x0,y0,zB],[x0,y1,zB],[x0,y1,zT0],[x0,y0,zT0],shade(col,.62),stroke,0.85);
-  const p0=[x0,y0,zT0],p1=[x1,y0,zT1],p2=[x1,y1,zT1],p3=[x0,y1,zT0];
-  vQuad(v,gz,p0,p1,p2,p3,shade(col,1.08),null,0);
-  if (camo || (opts.rust||0)>0.20) vFaceDecals(v,gz,p0,p1,p2,p3,camo,opts.rust||0,0,sd,true);
-  if (stroke) vQuad(v,gz,p0,p1,p2,p3,null,stroke,0.9);
+function vBox(v, gz, x0, x1, y0, y1, z0, z1, col, opts = {}) {
+  vPrism(v, gz, x0, x1, y0, y1, z0, x0, x1, y0, y1, z1, col, opts);
 }
 
+function vSlope(v, gz, x0, x1, y0, y1, zB, zT0, zT1, col, opts = {}) {
+  const stroke = opts.stroke !== undefined ? opts.stroke : 'rgba(0,0,0,.32)', camo = opts.camo || null, sd = opts.sd || _vSeed(v) + 91;
+  if (vVis(v, 0,-1)) vQuad(v,gz,[x0,y0,zB],[x1,y0,zB],[x1,y0,zT1],[x0,y0,zT0],shade(col,.70),stroke,0.75);
+  if (vVis(v, 0, 1)) vQuad(v,gz,[x0,y1,zB],[x1,y1,zB],[x1,y1,zT1],[x0,y1,zT0],shade(col,.78),stroke,0.75);
+  if (vVis(v, 1, 0)) vQuad(v,gz,[x1,y0,zB],[x1,y1,zB],[x1,y1,zT1],[x1,y0,zT1],shade(col,.85),stroke,0.75);
+  if (vVis(v,-1, 0)) vQuad(v,gz,[x0,y0,zB],[x0,y1,zB],[x0,y1,zT0],[x0,y0,zT0],shade(col,.64),stroke,0.75);
+  const p0=[x0,y0,zT0],p1=[x1,y0,zT1],p2=[x1,y1,zT1],p3=[x0,y1,zT0];
+  vQuad(v,gz,p0,p1,p2,p3,shade(col,1.08),null,0);
+  if (camo || (opts.rust||0)>0.22) vFaceDecals(v,gz,p0,p1,p2,p3,camo,opts.rust||0,0,sd,true);
+  if (stroke) vQuad(v,gz,p0,p1,p2,p3,null,stroke,0.8);
+}
+
+// Smooth 8-sided rounded horizontal cylinder for Tanker Truck barrel!
+function vCylinderX(v, gz, x0, x1, yc, zc, ry, rz, col, rust = 0) {
+  const pts = [];
+  const N = 8;
+  for (let i = 0; i < N; i++) {
+    const a = (i / N) * Math.PI * 2;
+    pts.push({ y: yc + Math.cos(a) * ry, z: zc + Math.sin(a) * rz, ny: Math.cos(a), nz: Math.sin(a) });
+  }
+  // Draw back-to-front by screen Y or normal dot
+  const panels = [];
+  for (let i = 0; i < N; i++) {
+    const pA = pts[i], pB = pts[(i + 1) % N];
+    const mny = (pA.ny + pB.ny) * 0.5, mnz = (pA.nz + pB.nz) * 0.5;
+    if (mnz < -0.25 && vDot(v, 0, mny) < 0) continue; // bottom hidden
+    const lit = 0.72 + mnz * 0.28 + (mny > 0 ? 0.06 : -0.04);
+    panels.push({ pA, pB, depth: vDot(v, 0, mny) + mnz * 1.4, fc: shade(col, Math.max(0.55, Math.min(1.18, lit))) });
+  }
+  panels.sort((a, b) => a.depth - b.depth);
+  for (const pn of panels) {
+    vQuad(v, gz, [x0, pn.pA.y, pn.pA.z], [x1, pn.pA.y, pn.pA.z], [x1, pn.pB.y, pn.pB.z], [x0, pn.pB.y, pn.pB.z], pn.fc, 'rgba(0,0,0,.18)', 0.6);
+  }
+  // End caps (only visible end faces camera)
+  const capF = vVis(v, 1, 0), capB = vVis(v, -1, 0);
+  if (capF) {
+    const polyPts = []; for (const p of pts) polyPts.push(...proj3(v, gz, x1, p.y, p.z));
+    poly(polyPts, shade(col, 0.86));
+    g.strokeStyle = 'rgba(0,0,0,.38)'; g.lineWidth = 0.9; g.stroke();
+  }
+  if (capB) {
+    const polyPts = []; for (const p of pts) polyPts.push(...proj3(v, gz, x0, p.y, p.z));
+    poly(polyPts, shade(col, 0.66));
+    g.strokeStyle = 'rgba(0,0,0,.38)'; g.lineWidth = 0.9; g.stroke();
+  }
+  // Slim cylindrical reinforcement band straps hugging the curved barrel
+  for (const bx of [x0 + (x1-x0)*0.22, x0 + (x1-x0)*0.52, x0 + (x1-x0)*0.80]) {
+    g.strokeStyle = 'rgba(30,34,28,.65)'; g.lineWidth = 2.1; g.beginPath();
+    let started = false;
+    for (let i = 0; i <= N; i++) {
+      const p = pts[i % N];
+      if (p.nz < -0.1 && vDot(v, 0, p.ny) < 0) { started = false; continue; }
+      const sp = proj3(v, gz, bx, p.y, p.z);
+      if (!started) { g.moveTo(sp[0], sp[1]); started = true; } else g.lineTo(sp[0], sp[1]);
+    }
+    g.stroke();
+  }
+}
+
+// Translucent cab glass with visible seats, steering wheel, dashboard & cracks
 function vGlass(v, gz, p0, p1, p2, p3, glassC, hpPct, opts, norm) {
-  if (norm && !vVis(v, norm[0], norm[1], -0.04)) return;
+  if (norm && !vVis(v, norm[0], norm[1], -0.05)) return;
   const a=proj3(v,gz,...p0), b=proj3(v,gz,...p1), c=proj3(v,gz,...p2), d=proj3(v,gz,...p3);
   g.beginPath(); g.moveTo(a[0],a[1]); g.lineTo(b[0],b[1]); g.lineTo(c[0],c[1]); g.lineTo(d[0],d[1]); g.closePath();
   g.fillStyle = hpPct < 0.30 ? '#0c0f10' : '#182126'; g.fill();
@@ -2387,9 +2441,9 @@ function vGlass(v, gz, p0, p1, p2, p3, glassC, hpPct, opts, norm) {
     g.restore();
   }
   if (hpPct >= 0.30) {
-    g.save(); g.globalAlpha = hpPct < 0.65 ? 0.50 : 0.64; g.fillStyle = glassC;
+    g.save(); g.globalAlpha = hpPct < 0.65 ? 0.50 : 0.66; g.fillStyle = glassC;
     g.beginPath(); g.moveTo(a[0],a[1]); g.lineTo(b[0],b[1]); g.lineTo(c[0],c[1]); g.lineTo(d[0],d[1]); g.closePath(); g.fill();
-    g.globalAlpha = 0.28; g.strokeStyle = '#e8f6ff'; g.lineWidth = 1.6;
+    g.globalAlpha = 0.32; g.strokeStyle = '#e8f6ff'; g.lineWidth = 1.6;
     g.beginPath(); g.moveTo(a[0]+(b[0]-a[0])*0.22, a[1]+(b[1]-a[1])*0.22); g.lineTo(d[0]+(c[0]-d[0])*0.45, d[1]+(c[1]-d[1])*0.45); g.stroke();
     g.restore();
   }
@@ -2402,39 +2456,64 @@ function vGlass(v, gz, p0, p1, p2, p3, glassC, hpPct, opts, norm) {
   g.beginPath(); g.moveTo(a[0],a[1]); g.lineTo(b[0],b[1]); g.lineTo(c[0],c[1]); g.lineTo(d[0],d[1]); g.closePath(); g.stroke();
 }
 
-function vWheel(v, gz, cx, cy, steerAng, rad = 0.28, wh = 11, rimC = '#4a553c', heavy = true) {
-  const sAng = steerAng || 0, spin = v.wheelSpin || 0, sideY = cy >= 0 ? 1 : -1;
-  const sh = proj3(v, gz, cx, cy + sideY * 0.08, 0);
-  g.fillStyle='rgba(0,0,0,.44)'; g.beginPath(); g.ellipse(sh[0], sh[1]+1, rad*30, rad*14, 0, 0, 7); g.fill();
-  const inC = proj3(v, gz, cx, cy - sideY * 0.06, wh*0.48), outC = proj3(v, gz, cx, cy + sideY * 0.10, wh*0.48);
-  const rx = Math.max(4, rad*26), ry = Math.max(3.5, wh*0.48);
-  g.fillStyle='#16181a'; g.beginPath(); g.ellipse(inC[0], inC[1], rx, ry, sAng*0.3, 0, 7); g.fill();
-  g.fillStyle='#1e2226'; g.strokeStyle='#0b0d0e'; g.lineWidth=1;
-  g.beginPath(); g.ellipse(outC[0], outC[1], rx, ry, sAng*0.3, 0, 7); g.fill(); g.stroke();
-  g.strokeStyle='#2f353b'; g.lineWidth=1; g.beginPath(); g.ellipse(outC[0], outC[1], rx*0.78, ry*0.78, sAng*0.3, 0, 7); g.stroke();
-  g.fillStyle=rimC; g.beginPath(); g.ellipse(outC[0], outC[1], rx*0.50, ry*0.50, sAng*0.3, 0, 7); g.fill();
-  g.strokeStyle='rgba(0,0,0,.55)'; g.lineWidth=0.8; g.stroke();
-  g.fillStyle='#191c1f';
+// TRUE 3D ISOMETRIC WHEEL (projected 8-sided cylinder aligned to v.ang + steerAng, with rotating rim & lugs!)
+function vWheel(v, gz, cx, cy, steerAng, rad = 0.27, wh = 12, rimC = '#4a553c', heavy = true) {
+  const sA = steerAng || 0, spin = v.wheelSpin || 0, sideY = cy >= 0 ? 1 : -1;
+  const rZ = wh * 0.56, zC = rZ + 0.5;
+  const ca = Math.cos(sA), sa = Math.sin(sA);
+  const wThick = heavy ? 0.16 : 0.12;
+  const yOut = cy + sideY * wThick * 0.5, yIn = cy - sideY * wThick * 0.5;
+
+  // Ground shadow directly beneath tire
+  const sh = proj3(v, gz, cx, yOut, 0);
+  g.fillStyle='rgba(0,0,0,.44)'; g.beginPath(); g.ellipse(sh[0], sh[1]+1, rad*32, rad*14, 0, 0, 7); g.fill();
+
+  const outPts = [], inPts = [], rimPts = [];
+  for (let i = 0; i < 8; i++) {
+    const th = (i / 8) * Math.PI * 2;
+    const dx = Math.cos(th) * rad, dz = Math.sin(th) * rZ;
+    outPts.push(proj3(v, gz, cx + dx * ca, yOut + dx * sa, zC + dz));
+    inPts.push(proj3(v, gz, cx + dx * ca, yIn + dx * sa, zC + dz));
+    rimPts.push(proj3(v, gz, cx + dx * 0.55 * ca, yOut + dx * 0.55 * sa, zC + dz * 0.55));
+  }
+  // Tire tread wrap connecting inner & outer rings
+  for (let i = 0; i < 8; i++) {
+    const j = (i + 1) % 8;
+    poly([inPts[i][0],inPts[i][1], inPts[j][0],inPts[j][1], outPts[j][0],outPts[j][1], outPts[i][0],outPts[i][1]], '#151719');
+  }
+  // Outer tire sidewall polygon
+  const tirePoly = []; for (const p of outPts) tirePoly.push(p[0], p[1]);
+  poly(tirePoly, '#1f2326');
+  g.strokeStyle = '#0c0e10'; g.lineWidth = 1.0; g.stroke();
+  // Olive/Steel wheel rim polygon
+  const rimPoly = []; for (const p of rimPts) rimPoly.push(p[0], p[1]);
+  poly(rimPoly, rimC);
+  g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 0.8; g.stroke();
+  // Rotating lug bolts driven by wheelSpin!
+  const ctr = proj3(v, gz, cx, yOut, zC);
+  g.fillStyle = '#181a1d';
   const lugs = heavy ? 6 : 5;
   for (let i = 0; i < lugs; i++) {
-    const a = spin + (i / lugs) * 6.283;
-    g.beginPath(); g.arc(outC[0]+Math.cos(a)*rx*0.28, outC[1]+Math.sin(a)*ry*0.28, 1.0, 0, 7); g.fill();
+    const th = spin + (i / lugs) * 6.283;
+    const lp = proj3(v, gz, cx + Math.cos(th)*rad*0.32*ca, yOut + Math.cos(th)*rad*0.32*sa, zC + Math.sin(th)*rZ*0.32);
+    g.beginPath(); g.arc(lp[0], lp[1], 1.1, 0, 7); g.fill();
   }
+  g.fillStyle = '#2d3237'; g.beginPath(); g.arc(ctr[0], ctr[1], 1.6, 0, 7); g.fill();
 }
 
 function vTrackLayer(v, gz, xLen, yWid, tW, skirtC, opts, layer) {
   const farS = vDot(v, 0, -1) < 0 ? -1 : 1, side = layer === 'far' ? farS : -farS;
   const y0 = Math.min(side*(yWid-tW), side*yWid), y1 = Math.max(side*(yWid-tW), side*yWid);
-  vBox(v, gz, -xLen, xLen, y0, y1, 0, 11, '#1d2022', { stroke:'#0a0b0c', noEdge:true });
+  vBox(v, gz, -xLen, xLen, y0, y1, 0, 14, '#1b1e20', { stroke:'#0a0b0c', noEdge:true });
   if (layer === 'near') {
     const spin = v.wheelSpin || 0;
     for (let i = -3; i <= 3; i++) {
-      const wp = proj3(v, gz, i * (xLen / 3.4), side * (yWid + 0.02), 5.2);
-      g.fillStyle='#323833'; g.strokeStyle='#0d0f10'; g.lineWidth=0.9;
-      g.beginPath(); g.ellipse(wp[0], wp[1], 4.2, 3.6, 0, 0, 7); g.fill(); g.stroke();
-      g.fillStyle='#15181a'; g.beginPath(); g.arc(wp[0]+Math.cos(spin+i)*1.7, wp[1]+Math.sin(spin+i)*1.4, 0.9, 0, 7); g.fill();
+      const wp = proj3(v, gz, i * (xLen / 3.4), side * (yWid + 0.02), 7);
+      g.fillStyle='#343a34'; g.strokeStyle='#0d0f10'; g.lineWidth=1;
+      g.beginPath(); g.ellipse(wp[0], wp[1], 4.8, 4.2, 0, 0, 7); g.fill(); g.stroke();
+      g.fillStyle='#15181a'; g.beginPath(); g.arc(wp[0]+Math.cos(spin+i)*2, wp[1]+Math.sin(spin+i)*1.7, 1.0, 0, 7); g.fill();
     }
-    if (skirtC) vBox(v, gz, -xLen+0.06, xLen-0.06, side<0?y0-0.03:y1-0.02, side<0?y0+0.02:y1+0.03, 9, 15.5, skirtC, { camo:opts.camo, rust:opts.rust, sd:_vSeed(v)+41 });
+    if (skirtC) vBox(v, gz, -xLen+0.06, xLen-0.06, side<0?y0-0.03:y1-0.02, side<0?y0+0.02:y1+0.03, 11, 19, skirtC, { camo:opts.camo, rust:opts.rust, sd:_vSeed(v)+41 });
   }
 }
 
@@ -2456,37 +2535,37 @@ function vLightsAndFX(v, gz, fX, bX, hw, roofZ, hpPct, hasSiren, isMed) {
   if (vVis(v, 1, 0, -0.06)) {
     const lit = (P.veh === v || v.state || v.isGarrison || v.isConvoy || lightNow() < 0.55);
     for (const ly of [-hw+0.18, hw-0.18]) {
-      const p = proj3(v, gz, fX, ly, 11.5);
+      const p = proj3(v, gz, fX, ly, 15);
       g.fillStyle = hpPct > 0.2 ? (lit ? '#fff6bd' : '#c8d0d6') : '#242629';
-      g.beginPath(); g.arc(p[0], p[1], 2.7, 0, 7); g.fill();
+      g.beginPath(); g.arc(p[0], p[1], 2.8, 0, 7); g.fill();
     }
   }
   if (vVis(v, -1, 0, -0.06)) {
     const brk = (P.veh === v && (v.spd || 0) < -0.1);
     for (const ly of [-hw+0.18, hw-0.18]) {
-      const p = proj3(v, gz, bX, ly, 11);
+      const p = proj3(v, gz, bX, ly, 14.5);
       g.fillStyle = brk ? '#ff2a2a' : '#8f1e1a';
-      g.beginPath(); g.arc(p[0], p[1], brk ? 3.2 : 2.3, 0, 7); g.fill();
+      g.beginPath(); g.arc(p[0], p[1], brk ? 3.3 : 2.4, 0, 7); g.fill();
     }
   }
   if ((v.blood || 0) > 0.08 && vVis(v, 1, 0, 0.04)) {
-    const bp = proj3(v, gz, fX + 0.02, 0, 9.5);
+    const bp = proj3(v, gz, fX + 0.02, 0, 11);
     g.save(); g.globalAlpha = Math.min(0.85, v.blood * 0.72); g.fillStyle = '#5e1111';
     g.beginPath(); g.ellipse(bp[0], bp[1], 9 * Math.min(1.3, v.blood), 3.8, 0, 0, 7); g.fill(); g.restore();
   }
   if (hasSiren) {
-    vBox(v, gz, 0.1, 0.3, -0.28, 0.28, roofZ, roofZ+2.6, '#1c2126', { stroke:'#0c0d0e', noEdge:true });
+    vBox(v, gz, 0.05, 0.25, -0.28, 0.28, roofZ, roofZ+3.2, '#1c2126', { stroke:'#0c0d0e', noEdge:true });
     const ph = Math.floor(performance.now() / (v.siren ? 110 : 240)) % 2;
-    const lp = proj3(v, gz, 0.2, -0.18, roofZ+2.8), rp = proj3(v, gz, 0.2, 0.18, roofZ+2.8);
-    g.fillStyle = v.siren ? (ph ? '#ff2e2e' : '#4a1111') : '#7f1d1d'; g.beginPath(); g.arc(lp[0], lp[1], v.siren?4.2:2.8, 0, 7); g.fill();
-    g.fillStyle = v.siren ? (!ph ? (isMed?'#ff2e2e':'#3b82f6') : (isMed?'#4a1111':'#172554')) : (isMed?'#7f1d1d':'#1e3a8a'); g.beginPath(); g.arc(rp[0], rp[1], v.siren?4.2:2.8, 0, 7); g.fill();
+    const lp = proj3(v, gz, 0.15, -0.18, roofZ+3.4), rp = proj3(v, gz, 0.15, 0.18, roofZ+3.4);
+    g.fillStyle = v.siren ? (ph ? '#ff2e2e' : '#4a1111') : '#7f1d1d'; g.beginPath(); g.arc(lp[0], lp[1], v.siren?4.4:2.8, 0, 7); g.fill();
+    g.fillStyle = v.siren ? (!ph ? (isMed?'#ff2e2e':'#3b82f6') : (isMed?'#4a1111':'#172554')) : (isMed?'#7f1d1d':'#1e3a8a'); g.beginPath(); g.arc(rp[0], rp[1], v.siren?4.4:2.8, 0, 7); g.fill();
   }
   if (hpPct < 0.55) {
     const now = performance.now() / 1000, sp = proj3(v, gz, fX * 0.6, 0, roofZ * 0.85);
     for (let k = 0; k < 3; k++) {
       const p = (now * 0.85 + k * 0.33) % 1;
       g.fillStyle = `rgba(30,30,28,${(1-p)*0.52})`;
-      g.beginPath(); g.arc(sp[0] - p*7 + Math.sin(now*3+k)*3, sp[1] - p*26, 4 + p*9, 0, 7); g.fill();
+      g.beginPath(); g.arc(sp[0] - p*7 + Math.sin(now*3+k)*3, sp[1] - p*28, 4 + p*9, 0, 7); g.fill();
     }
   }
   if (hpPct < 0.25) {
@@ -2496,316 +2575,356 @@ function vLightsAndFX(v, gz, fX, bX, hw, roofZ, hpPct, hasSiren, isMed) {
   }
 }
 
+// Tall, muscular M939 6x6 Heavy Truck Cab (properly proportioned z=8..42!)
 function _m939Cab(v, gz, base, camo, hpPct, rust, grime, xo = 0) {
   const o = { camo, rust, grime };
-  vBox(v,gz,1.38+xo,1.56+xo,-0.68,0.68,6,13,'#23272b',{stroke:'#0b0d0e'});
-  vBox(v,gz,0.72+xo,1.42+xo,-0.52,0.52,8,20,base,o);
-  if (vVis(v,1,0)) vBox(v,gz,1.41+xo,1.46+xo,-0.36,0.36,10,17,'#1a1e21',{noEdge:true});
-  vBox(v,gz,0.68+xo,1.38+xo,-0.70,-0.46,8,14.5,base,o);
-  vBox(v,gz,0.68+xo,1.38+xo,0.46,0.70,8,14.5,base,o);
-  vBox(v,gz,0.18+xo,0.76+xo,-0.60,0.60,9,29,base,o);
-  vBox(v,gz,0.14+xo,0.82+xo,-0.62,0.62,29,31.5,shade(base,1.06),{camo});
-  vBox(v,gz,0.10+xo,0.20+xo,-0.68,-0.60,12,35,'#363230',{stroke:'#111',noEdge:true});
-  vGlass(v,gz,[0.77+xo,-0.48,20],[0.77+xo,-0.03,20],[0.77+xo,-0.03,27.5],[0.77+xo,-0.48,27.5],'#648ba0',hpPct,{wheel:true,dash:true},[1,0]);
-  vGlass(v,gz,[0.77+xo,0.03,20],[0.77+xo,0.48,20],[0.77+xo,0.48,27.5],[0.77+xo,0.03,27.5],'#648ba0',hpPct,{dash:true},[1,0]);
-  vGlass(v,gz,[0.26+xo,0.61,20],[0.64+xo,0.61,20],[0.64+xo,0.61,26.8],[0.26+xo,0.61,26.8],'#648ba0',hpPct,{wheel:true},[0,1]);
-  vGlass(v,gz,[0.26+xo,-0.61,20],[0.64+xo,-0.61,20],[0.64+xo,-0.61,26.8],[0.26+xo,-0.61,26.8],'#648ba0',hpPct,{wheel:true},[0,-1]);
-  vBox(v,gz,-1.65,0.22+xo,-0.38,0.38,6,11,'#1e2225',{noEdge:true});
+  // Heavy front steel bumper & winch
+  vBox(v,gz,1.40+xo,1.58+xo,-0.70,0.70,8,15.5,'#23272b',{stroke:'#0b0d0e'});
+  vBox(v,gz,1.52+xo,1.62+xo,-0.20,0.20,10,15,'#3d4349',{noEdge:true});
+  // Tall stepped engine hood + radiator grill
+  vPrism(v,gz,0.74+xo,1.46+xo,-0.56,0.56,10, 0.72+xo,1.44+xo,-0.52,0.52, 27, base, o);
+  if (vVis(v,1,0)) vBox(v,gz,1.45+xo,1.49+xo,-0.38,0.38,13,24,'#181c1f',{noEdge:true});
+  // Flared wheel fenders
+  vBox(v,gz,0.72+xo,1.40+xo,-0.72,-0.52,11,19,base,o);
+  vBox(v,gz,0.72+xo,1.40+xo,0.52,0.72,11,19,base,o);
+  // Tall tapered crew cab + sloped windshield!
+  vBox(v,gz,0.16+xo,0.78+xo,-0.64,0.64,11,26.5,base,o);
+  vPrism(v,gz,0.16+xo,0.78+xo,-0.64,0.64,26.5, 0.14+xo,0.64+xo,-0.56,0.56, 40, base, o);
+  vBox(v,gz,0.12+xo,0.68+xo,-0.58,0.58,40,42.5,shade(base,1.08),{camo});
+  // Vertical diesel exhaust stack + mirrors
+  vBox(v,gz,0.08+xo,0.18+xo,-0.70,-0.62,14,44,'#383432',{noEdge:true});
+  // Sloped split windshield + side door glass (properly culled!)
+  vGlass(v,gz,[0.77+xo,-0.48,27],[0.77+xo,-0.03,27],[0.64+xo,-0.03,38],[0.64+xo,-0.48,38],'#648ba0',hpPct,{wheel:true,dash:true},[1,0]);
+  vGlass(v,gz,[0.77+xo,0.03,27],[0.77+xo,0.48,27],[0.64+xo,0.48,38],[0.64+xo,0.03,38],'#648ba0',hpPct,{dash:true},[1,0]);
+  vGlass(v,gz,[0.24+xo,0.64,27],[0.66+xo,0.64,27],[0.58+xo,0.57,38],[0.24+xo,0.57,38],'#648ba0',hpPct,{wheel:true},[0,1]);
+  vGlass(v,gz,[0.24+xo,-0.64,27],[0.66+xo,-0.64,27],[0.58+xo,-0.57,38],[0.24+xo,-0.57,38],'#648ba0',hpPct,{wheel:true},[0,-1]);
+  // Heavy chassis frame rails extending rearwards
+  vBox(v,gz,-1.72,0.22+xo,-0.44,0.44,8,14,'#1e2225',{noEdge:true});
 }
 
 const WOODLAND = ['#6b583e','#22281e','#566946'];
 const DESERT   = ['#8f7952','#d4c4a2','#6c5b3e'];
 const URBAN    = ['#3f4852','#1c2025'];
 
+// 1. MILITARY JEEP (Tall off-road body z=6..21, rollbar z=32, real 3D tires!)
 function drawMilJeep(v, tint) {
   const gz=fastZ(v.x,v.y), base=tint||v.col||'#4f5d42', hpPct=v.mhp?Math.max(0,v.hp/v.mhp):1, rust=0.14+(1-hpPct)*0.4, farS=vDot(v,0,-1)<0?-1:1;
-  const sh=proj3(v,gz,0,0,0); g.fillStyle='rgba(0,0,0,.46)'; g.beginPath(); g.ellipse(sh[0]+4,sh[1]+5,34,15,0,0,7); g.fill();
-  for (const ax of [-0.72,0.72]) vWheel(v,gz,ax,farS*0.56,ax>0?(v.steer||0):0,0.24,9.5,shade(base,.72),false);
-  vBox(v,gz,-1.05,1.02,-0.54,0.54,5.5,14,base,{rust,grime:0.2});
-  vBox(v,gz,1.00,1.14,-0.56,0.56,6,10,'#242923',{stroke:'#0b0d0e'});
-  vBox(v,gz,0.24,1.00,-0.48,0.48,13.5,16,shade(base,1.05),{rust});
-  vBox(v,gz,-0.62,0.24,-0.44,0.44,13.8,14.2,'#22261e',{noEdge:true});
-  vBox(v,gz,-0.34,-0.04,-0.36,-0.06,14.2,18.5,'#4c4936',{noEdge:true});
-  vBox(v,gz,-0.34,-0.04,0.06,0.36,14.2,18.5,'#4c4936',{noEdge:true});
-  if (vVis(v,-1,0,-0.2)) { vWheel(v,gz,-1.12,-0.14,0,0.20,8,shade(base,.72),false); vBox(v,gz,-1.16,-1.02,0.20,0.40,9,16,'#8c2824',{noEdge:true}); }
-  vBox(v,gz,0.18,0.28,-0.50,0.50,15.5,22.5,shade(base,.72),{noEdge:true});
-  vGlass(v,gz,[0.29,-0.45,16.5],[0.29,-0.02,16.5],[0.29,-0.02,21.5],[0.29,-0.45,21.5],'#7ea6b8',hpPct,{wheel:true},[1,0]);
-  vGlass(v,gz,[0.29,0.02,16.5],[0.29,0.45,16.5],[0.29,0.45,21.5],[0.29,0.02,21.5],'#7ea6b8',hpPct,null,[1,0]);
-  const r1=proj3(v,gz,-0.65,-0.46,14),r2=proj3(v,gz,-0.65,-0.46,24),r3=proj3(v,gz,-0.65,0.46,24),r4=proj3(v,gz,-0.65,0.46,14);
-  g.strokeStyle='#1d2124'; g.lineWidth=2.3; g.beginPath(); g.moveTo(r1[0],r1[1]); g.lineTo(r2[0],r2[1]); g.lineTo(r3[0],r3[1]); g.lineTo(r4[0],r4[1]); g.stroke();
-  vAntenna(v,gz,-0.92,-0.46,14,24);
-  for (const ax of [-0.72,0.72]) vWheel(v,gz,ax,-farS*0.56,ax>0?(v.steer||0):0,0.24,9.5,shade(base,.72),false);
-  vLightsAndFX(v,gz,1.04,-1.06,0.54,21,hpPct,false,false);
+  const sh=proj3(v,gz,0,0,0); g.fillStyle='rgba(0,0,0,.46)'; g.beginPath(); g.ellipse(sh[0]+4,sh[1]+5,36,16,0,0,7); g.fill();
+  for (const ax of [-0.74,0.74]) vWheel(v,gz,ax,farS*0.56,ax>0?(v.steer||0):0,0.26,11.5,shade(base,.72),false);
+  vBox(v,gz,-1.06,1.04,-0.56,0.56,7,20,base,{rust,grime:0.20});
+  vBox(v,gz,1.02,1.16,-0.58,0.58,7,13,'#242923',{stroke:'#0b0d0e'});
+  vPrism(v,gz,0.24,1.04,-0.52,0.52,19, 0.24,1.02,-0.48,0.48, 22, shade(base,1.05),{rust});
+  if (vVis(v,1,0)) vBox(v,gz,1.03,1.08,-0.38,0.38,12,19,'#1a1e1c',{noEdge:true});
+  // Open cabin interior + bucket seats + steering wheel
+  vBox(v,gz,-0.64,0.24,-0.46,0.46,19.5,20,'#22261e',{noEdge:true});
+  vBox(v,gz,-0.36,-0.04,-0.38,-0.06,20,26,'#4c4936',{noEdge:true});
+  vBox(v,gz,-0.36,-0.04,0.06,0.38,20,26,'#4c4936',{noEdge:true});
+  if (vVis(v,-1,0,-0.2)) { vWheel(v,gz,-1.14,-0.15,0,0.22,9.5,shade(base,.72),false); vBox(v,gz,-1.18,-1.02,0.20,0.42,11,20,'#8c2824',{noEdge:true}); }
+  // Angled split windshield frame & glass
+  vPrism(v,gz,0.18,0.28,-0.52,0.52,21, 0.08,0.18,-0.52,0.52, 32, shade(base,.74),{noEdge:true});
+  vGlass(v,gz,[0.29,-0.46,22.5],[0.29,-0.03,22.5],[0.19,-0.03,31],[0.19,-0.46,31],'#7ea6b8',hpPct,{wheel:true},[1,0]);
+  vGlass(v,gz,[0.29,0.03,22.5],[0.29,0.46,22.5],[0.19,0.46,31],[0.19,0.03,31],'#7ea6b8',hpPct,null,[1,0]);
+  const r1=proj3(v,gz,-0.66,-0.48,20),r2=proj3(v,gz,-0.66,-0.48,33),r3=proj3(v,gz,-0.66,0.48,33),r4=proj3(v,gz,-0.66,0.48,20);
+  g.strokeStyle='#1d2124'; g.lineWidth=2.5; g.beginPath(); g.moveTo(r1[0],r1[1]); g.lineTo(r2[0],r2[1]); g.lineTo(r3[0],r3[1]); g.lineTo(r4[0],r4[1]); g.stroke();
+  vAntenna(v,gz,-0.92,-0.48,20,26);
+  for (const ax of [-0.74,0.74]) vWheel(v,gz,ax,-farS*0.56,ax>0?(v.steer||0):0,0.26,11.5,shade(base,.72),false);
+  vLightsAndFX(v,gz,1.06,-1.08,0.54,28,hpPct,false,false);
 }
 
+// 2. MILITARY HUMVEE (Proper tall HMMWV stance z=7..36, tapered cabin, sloped hood & rear hatch!)
 function drawHumvee(v, tint) {
   const gz=fastZ(v.x,v.y), base=tint||v.col||'#47573b', camo=tint?null:(base.includes('b4')||base.includes('c4')?DESERT:WOODLAND);
   const hpPct=v.mhp?Math.max(0,v.hp/v.mhp):1, rust=0.14+(1-hpPct)*0.4, farS=vDot(v,0,-1)<0?-1:1, o={camo,rust,grime:0.20};
-  const sh=proj3(v,gz,0,0,0); g.fillStyle='rgba(0,0,0,.52)'; g.beginPath(); g.ellipse(sh[0]+5,sh[1]+6,42,19,0,0,7); g.fill();
-  for (const ax of [-0.88,0.88]) vWheel(v,gz,ax,farS*0.64,ax>0?(v.steer||0):0,0.28,11,shade(base,.70),true);
-  vBox(v,gz,-1.36,1.34,-0.66,0.66,6,16,base,o);
-  vBox(v,gz,1.34,1.50,-0.64,0.64,6.5,11.5,'#212529',{stroke:'#0b0d0e'});
-  vSlope(v,gz,0.42,1.36,-0.56,0.56,15,18.2,16.2,base,o);
-  vBox(v,gz,0.68,1.04,-0.28,0.28,16.8,18,'#1a1e1d',{noEdge:true});
-  if (vVis(v,1,0)) vBox(v,gz,1.35,1.42,-0.42,0.42,9,15,'#191d1b',{noEdge:true});
-  vBox(v,gz,-0.88,0.46,-0.62,0.62,15.5,27,base,o);
-  vSlope(v,gz,-1.36,-0.86,-0.62,0.62,15.5,17,26.8,base,o);
-  vBox(v,gz,-0.64,0.22,-0.44,0.44,27,28.5,'#232822',{noEdge:true});
-  vGlass(v,gz,[0.48,-0.52,18],[0.48,-0.03,18],[0.48,-0.03,25.5],[0.48,-0.52,25.5],'#6c94a8',hpPct,{wheel:true,dash:true},[1,0]);
-  vGlass(v,gz,[0.48,0.03,18],[0.48,0.52,18],[0.48,0.52,25.5],[0.48,0.03,25.5],'#6c94a8',hpPct,{dash:true},[1,0]);
-  vGlass(v,gz,[-0.08,0.63,18],[0.34,0.63,18],[0.34,0.63,25],[-0.08,0.63,25],'#6c94a8',hpPct,{wheel:true},[0,1]);
-  vGlass(v,gz,[-0.08,-0.63,18],[0.34,-0.63,18],[0.34,-0.63,25],[-0.08,-0.63,25],'#6c94a8',hpPct,{wheel:true},[0,-1]);
-  const ta=v.turAng??v.ang,[m0x,m0y]=proj3(v,gz,-0.22,0,29,ta),[m1x,m1y]=proj3(v,gz,0.72,0,29.5,ta);
+  const sh=proj3(v,gz,0,0,0); g.fillStyle='rgba(0,0,0,.52)'; g.beginPath(); g.ellipse(sh[0]+5,sh[1]+6,44,20,0,0,7); g.fill();
+  for (const ax of [-0.90,0.90]) vWheel(v,gz,ax,farS*0.64,ax>0?(v.steer||0):0,0.29,13,shade(base,.70),true);
+  // Muscular lower body + heavy front bumper
+  vBox(v,gz,-1.38,1.36,-0.68,0.68,8,20,base,o);
+  vBox(v,gz,1.36,1.52,-0.66,0.66,8,14.5,'#212529',{stroke:'#0b0d0e'});
+  // Sloped HMMWV hood with intake vent
+  vSlope(v,gz,0.44,1.38,-0.58,0.58,19,23.5,20,base,o);
+  vBox(v,gz,0.70,1.06,-0.28,0.28,21.5,22.8,'#181c1b',{noEdge:true});
+  if (vVis(v,1,0)) vBox(v,gz,1.37,1.43,-0.44,0.44,12,19,'#191d1b',{noEdge:true});
+  // Tapered crew cabin (z=20..35.5) + sloped rear cargo hatch!
+  vPrism(v,gz,-0.86,0.48,-0.64,0.64,20, -0.78,0.34,-0.56,0.56, 35.5, base, o);
+  vPrism(v,gz,-1.36,-0.84,-0.64,0.64,20, -0.92,-0.78,-0.56,0.56, 35, base, o);
+  vBox(v,gz,-0.62,0.24,-0.44,0.44,35.5,37.2,'#232822',{noEdge:true});
+  // Sloped split armored windshield + side windows
+  vGlass(v,gz,[0.48,-0.52,23],[0.48,-0.03,23],[0.35,-0.03,33.5],[0.35,-0.48,33.5],'#6c94a8',hpPct,{wheel:true,dash:true},[1,0]);
+  vGlass(v,gz,[0.48,0.03,23],[0.48,0.52,23],[0.35,0.48,33.5],[0.35,0.03,33.5],'#6c94a8',hpPct,{dash:true},[1,0]);
+  vGlass(v,gz,[-0.08,0.63,23],[0.36,0.63,23],[0.30,0.57,33.5],[-0.08,0.57,33.5],'#6c94a8',hpPct,{wheel:true},[0,1]);
+  vGlass(v,gz,[-0.08,-0.63,23],[0.36,-0.63,23],[0.30,-0.57,33.5],[-0.08,-0.57,33.5],'#6c94a8',hpPct,{wheel:true},[0,-1]);
+  // Roof MG
+  const ta=v.turAng??v.ang,[m0x,m0y]=proj3(v,gz,-0.22,0,38,ta),[m1x,m1y]=proj3(v,gz,0.74,0,38.5,ta);
   g.strokeStyle='#15181a'; g.lineWidth=3.2; g.lineCap='round'; g.beginPath(); g.moveTo(m0x,m0y); g.lineTo(m1x,m1y); g.stroke();
   if (v.flash>0) { g.fillStyle='#ffe082'; g.beginPath(); g.arc(m1x,m1y,6.5,0,7); g.fill(); }
-  vAntenna(v,gz,-1.18,-0.52,16,30);
-  for (const ax of [-0.88,0.88]) vWheel(v,gz,ax,-farS*0.64,ax>0?(v.steer||0):0,0.28,11,shade(base,.70),true);
-  vLightsAndFX(v,gz,1.38,-1.38,0.64,27,hpPct,false,false);
+  vAntenna(v,gz,-1.18,-0.52,20,30);
+  for (const ax of [-0.90,0.90]) vWheel(v,gz,ax,-farS*0.64,ax>0?(v.steer||0):0,0.29,13,shade(base,.70),true);
+  vLightsAndFX(v,gz,1.40,-1.40,0.66,35.5,hpPct,false,false);
 }
 
+// 3. ARMORED HUMVEE (M1151 Up-Armored + Elevated GPK Turret Shield & .50 cal!)
 function drawHumveeArmored(v, tint) {
   const gz=fastZ(v.x,v.y), base=tint||v.col||'#b4a07a', hpPct=v.mhp?Math.max(0,v.hp/v.mhp):1, camo=tint?null:DESERT;
   drawHumvee(v, base);
-  vBox(v,gz,1.38,1.56,-0.62,0.62,9,16,'#1f2326',{stroke:'#0b0d0e',noEdge:true});
-  vBox(v,gz,-0.78,0.40,-0.72,-0.62,12,24,shade(base,.92),{camo});
-  vBox(v,gz,-0.78,0.40,0.62,0.72,12,24,shade(base,.92),{camo});
+  vBox(v,gz,1.40,1.58,-0.64,0.64,11,19,'#1f2326',{stroke:'#0b0d0e',noEdge:true});
+  vBox(v,gz,-0.78,0.40,-0.73,-0.64,14,31,shade(base,.92),{camo});
+  vBox(v,gz,-0.78,0.40,0.64,0.73,14,31,shade(base,.92),{camo});
   const ta=v.turAng??v.ang;
-  vBox(v,gz,-0.32,0.32,-0.32,0.32,27,31,'#2c332d',{stroke:'#0f1210'});
-  vBox(v,gz,-0.26,0.26,-0.26,0.26,31,37,shade(base,1.04),{camo,stroke:'#111412'});
-  const [m0x,m0y]=proj3(v,gz,-0.08,0,34.5,ta), [m1x,m1y]=proj3(v,gz,0.92,0,35.2,ta);
+  vBox(v,gz,-0.32,0.32,-0.32,0.32,35.5,39.5,'#2c332d',{stroke:'#0f1210'});
+  vBox(v,gz,-0.26,0.26,-0.26,0.26,39.5,46,shade(base,1.04),{camo,stroke:'#111412'});
+  const [m0x,m0y]=proj3(v,gz,-0.08,0,43,ta), [m1x,m1y]=proj3(v,gz,0.95,0,43.8,ta);
   g.strokeStyle='#15181a'; g.lineWidth=3.8; g.beginPath(); g.moveTo(m0x,m0y); g.lineTo(m1x,m1y); g.stroke();
   g.strokeStyle='#434b52'; g.lineWidth=1.8; g.beginPath(); g.moveTo(m0x,m0y); g.lineTo(m1x,m1y); g.stroke();
   if (v.flash>0) { g.fillStyle='#ffe082'; g.beginPath(); g.arc(m1x,m1y,8,0,7); g.fill(); }
-  vAntenna(v,gz,-1.18,0.52,16,32);
+  vAntenna(v,gz,-1.18,0.52,20,32);
 }
 
+// 4. SWAT RIOT VAN (Tall imposing armored body z=7..44)
 function drawSwatVan(v) {
   const gz=fastZ(v.x,v.y), base='#262c35', hpPct=v.mhp?Math.max(0,v.hp/v.mhp):1, farS=vDot(v,0,-1)<0?-1:1, o={camo:URBAN,grime:0.18,rust:(1-hpPct)*0.32};
-  const sh=proj3(v,gz,0,0,0); g.fillStyle='rgba(0,0,0,.54)'; g.beginPath(); g.ellipse(sh[0]+5,sh[1]+6,44,19,0,0,7); g.fill();
-  for (const ax of [-0.96,0.96]) vWheel(v,gz,ax,farS*0.65,ax>0?(v.steer||0):0,0.28,11,'#2f353b',true);
-  vBox(v,gz,-1.48,1.46,-0.66,0.66,5.5,17.5,base,o);
-  vBox(v,gz,1.46,1.64,-0.62,0.62,6,14.5,'#14171a',{stroke:'#070809'});
-  vBox(v,gz,-1.46,0.88,-0.64,0.64,17,34,base,o);
-  vSlope(v,gz,0.88,1.46,-0.62,0.62,17,33,19,base,o);
-  if (vVis(v,0,1)) vBox(v,gz,-1.35,0.72,0.64,0.66,18.5,20.5,'#d4dde5',{noEdge:true});
-  if (vVis(v,0,-1)) vBox(v,gz,-1.35,0.72,-0.66,-0.64,18.5,20.5,'#d4dde5',{noEdge:true});
-  vGlass(v,gz,[0.90,-0.50,20],[0.90,0.50,20],[0.90,0.50,29],[0.90,-0.50,29],'#3c5261',hpPct,{wheel:true,dash:true},[1,0]);
-  vGlass(v,gz,[0.18,0.65,21],[0.72,0.65,21],[0.72,0.65,28],[0.18,0.65,28],'#3c5261',hpPct,{wheel:true},[0,1]);
-  vGlass(v,gz,[0.18,-0.65,21],[0.72,-0.65,21],[0.72,-0.65,28],[0.18,-0.65,28],'#3c5261',hpPct,{wheel:true},[0,-1]);
-  for (const ax of [-0.96,0.96]) vWheel(v,gz,ax,-farS*0.65,ax>0?(v.steer||0):0,0.28,11,'#2f353b',true);
-  vLightsAndFX(v,gz,1.48,-1.48,0.64,34,hpPct,true,false);
+  const sh=proj3(v,gz,0,0,0); g.fillStyle='rgba(0,0,0,.54)'; g.beginPath(); g.ellipse(sh[0]+5,sh[1]+6,46,20,0,0,7); g.fill();
+  for (const ax of [-0.98,0.98]) vWheel(v,gz,ax,farS*0.66,ax>0?(v.steer||0):0,0.29,13,'#2f353b',true);
+  vBox(v,gz,-1.50,1.48,-0.68,0.68,7,22,base,o);
+  vBox(v,gz,1.48,1.66,-0.64,0.64,8,17,'#14171a',{stroke:'#070809'});
+  vPrism(v,gz,-1.48,0.88,-0.66,0.66,21, -1.44,0.80,-0.60,0.60, 43, base, o);
+  vSlope(v,gz,0.88,1.48,-0.64,0.64,21,41,23,base,o);
+  if (vVis(v,0,1)) vBox(v,gz,-1.35,0.72,0.65,0.67,22,24.5,'#d4dde5',{noEdge:true});
+  if (vVis(v,0,-1)) vBox(v,gz,-1.35,0.72,-0.67,-0.65,22,24.5,'#d4dde5',{noEdge:true});
+  vGlass(v,gz,[0.92,-0.50,24],[0.92,0.50,24],[0.82,0.48,37],[0.82,-0.48,37],'#3c5261',hpPct,{wheel:true,dash:true},[1,0]);
+  vGlass(v,gz,[0.18,0.65,25],[0.72,0.65,25],[0.68,0.61,35],[0.18,0.61,35],'#3c5261',hpPct,{wheel:true},[0,1]);
+  vGlass(v,gz,[0.18,-0.65,25],[0.72,-0.65,25],[0.68,-0.61,35],[0.18,-0.61,35],'#3c5261',hpPct,{wheel:true},[0,-1]);
+  for (const ax of [-0.98,0.98]) vWheel(v,gz,ax,-farS*0.66,ax>0?(v.steer||0):0,0.29,13,'#2f353b',true);
+  vLightsAndFX(v,gz,1.50,-1.50,0.66,43,hpPct,true,false);
 }
 
+// 5. MILITARY AMBULANCE (M997 tall shelter box z=11..45)
 function drawAmbulance(v) {
   const gz=fastZ(v.x,v.y), base=v.col||'#58664a', hpPct=v.mhp?Math.max(0,v.hp/v.mhp):1, farS=vDot(v,0,-1)<0?-1:1, o={grime:0.18,rust:0.12+(1-hpPct)*0.36};
   const sh=proj3(v,gz,0,0,0); g.fillStyle='rgba(0,0,0,.52)'; g.beginPath(); g.ellipse(sh[0]+5,sh[1]+6,46,20,0,0,7); g.fill();
-  for (const ax of [-0.96,0.92]) vWheel(v,gz,ax,farS*0.66,ax>0?(v.steer||0):0,0.28,11,shade(base,.70),true);
-  vBox(v,gz,0.48,1.50,-0.64,0.64,6,15.5,base,o);
-  vBox(v,gz,1.48,1.62,-0.60,0.60,6.5,11,'#242923',{stroke:'#0c0d0e'});
-  vSlope(v,gz,0.72,1.50,-0.54,0.54,15,18.2,16.2,base);
-  vBox(v,gz,0.36,0.78,-0.60,0.60,15,26,base,o);
-  vGlass(v,gz,[0.80,-0.48,17.5],[0.80,0.48,17.5],[0.80,0.48,24.5],[0.80,-0.48,24.5],'#6e94a8',hpPct,{wheel:true,dash:true},[1,0]);
-  vBox(v,gz,-1.54,0.38,-0.70,0.70,9,34,shade(base,1.04),o);
-  vBox(v,gz,-1.24,-0.80,-0.28,0.28,34,36.8,'#3e4736',{stroke:'#111'});
-  if (vVis(v,-1,0)) vBox(v,gz,-1.56,-1.52,-0.04,0.04,11,31,'#1b1f1a',{noEdge:true});
-  vRedCross(v,gz,-0.42,0,34.5,6.8,[0,0]);
-  vRedCross(v,gz,-0.58,0.71,22,5.2,[0,1]);
-  vRedCross(v,gz,-0.58,-0.71,22,5.2,[0,-1]);
-  for (const ax of [-0.96,0.92]) vWheel(v,gz,ax,-farS*0.66,ax>0?(v.steer||0):0,0.28,11,shade(base,.70),true);
-  vLightsAndFX(v,gz,1.52,-1.56,0.64,34,hpPct,true,true);
+  for (const ax of [-0.98,0.94]) vWheel(v,gz,ax,farS*0.66,ax>0?(v.steer||0):0,0.29,13,shade(base,.70),true);
+  vBox(v,gz,0.48,1.52,-0.66,0.66,8,20,base,o);
+  vBox(v,gz,1.50,1.64,-0.62,0.62,8,14,'#242923',{stroke:'#0c0d0e'});
+  vSlope(v,gz,0.74,1.52,-0.56,0.56,19,23,20.5,base);
+  vPrism(v,gz,0.36,0.78,-0.62,0.62,19, 0.36,0.66,-0.56,0.56, 35, base, o);
+  vGlass(v,gz,[0.80,-0.48,22],[0.80,0.48,22],[0.68,0.46,33],[0.68,-0.46,33],'#6e94a8',hpPct,{wheel:true,dash:true},[1,0]);
+  vBox(v,gz,-1.56,0.38,-0.72,0.72,11,44,shade(base,1.04),o);
+  vBox(v,gz,-1.24,-0.80,-0.28,0.28,44,47,'#3e4736',{stroke:'#111'});
+  if (vVis(v,-1,0)) vBox(v,gz,-1.58,-1.54,-0.04,0.04,13,40,'#1b1f1a',{noEdge:true});
+  vRedCross(v,gz,-0.42,0,44.5,7.2,[0,0]);
+  vRedCross(v,gz,-0.58,0.73,28,5.8,[0,1]);
+  vRedCross(v,gz,-0.58,-0.73,28,5.8,[0,-1]);
+  for (const ax of [-0.98,0.94]) vWheel(v,gz,ax,-farS*0.66,ax>0?(v.steer||0):0,0.29,13,shade(base,.70),true);
+  vLightsAndFX(v,gz,1.54,-1.58,0.64,44,hpPct,true,true);
 }
 
+// 6. ARMORED MED-TRANSPORT (M1133 Tracked Medevac z=11..39)
 function drawMedTransport(v) {
   const gz=fastZ(v.x,v.y), base=v.col||'#b8a47c', hpPct=v.mhp?Math.max(0,v.hp/v.mhp):1, o={rust:0.15+(1-hpPct)*0.36,grime:0.20};
   const sh=proj3(v,gz,0,0,0); g.fillStyle='rgba(0,0,0,.55)'; g.beginPath(); g.ellipse(sh[0]+5,sh[1]+7,50,22,0,0,7); g.fill();
-  vTrackLayer(v,gz,1.42,0.82,0.28,shade(base,.92),o,'far');
-  vBox(v,gz,-1.52,1.18,-0.72,0.72,10,29,base,o);
-  vSlope(v,gz,0.75,1.48,-0.70,0.70,10,28.5,16.5,base,o);
-  vBox(v,gz,-0.25,0.25,-0.25,0.25,29,32,shade(base,.90),{stroke:'#1a1a16'});
-  if (vVis(v,-1,0)) vBox(v,gz,-1.56,-1.50,-0.46,0.46,11,26,shade(base,.80),{stroke:'#141714'});
-  vRedCross(v,gz,-0.72,0,29.5,7.2,[0,0]);
-  vRedCross(v,gz,-0.52,0.74,20,5.6,[0,1]);
-  vRedCross(v,gz,-0.52,-0.74,20,5.6,[0,-1]);
-  vTrackLayer(v,gz,1.42,0.82,0.28,shade(base,.92),o,'near');
-  vAntenna(v,gz,-1.32,-0.56,29,28); vAntenna(v,gz,-1.32,0.56,29,28);
-  vLightsAndFX(v,gz,1.50,-1.54,0.70,29,hpPct,true,true);
+  vTrackLayer(v,gz,1.44,0.84,0.30,shade(base,.92),o,'far');
+  vBox(v,gz,-1.54,1.20,-0.74,0.74,12,38,base,o);
+  vSlope(v,gz,0.75,1.52,-0.72,0.72,12,37.5,20,base,o);
+  vBox(v,gz,-0.25,0.25,-0.25,0.25,38,41.5,shade(base,.90),{stroke:'#1a1a16'});
+  if (vVis(v,-1,0)) vBox(v,gz,-1.58,-1.52,-0.46,0.46,13,34,shade(base,.80),{stroke:'#141714'});
+  vRedCross(v,gz,-0.72,0,38.5,7.4,[0,0]);
+  vRedCross(v,gz,-0.52,0.76,25,6.0,[0,1]);
+  vRedCross(v,gz,-0.52,-0.76,25,6.0,[0,-1]);
+  vTrackLayer(v,gz,1.44,0.84,0.30,shade(base,.92),o,'near');
+  vAntenna(v,gz,-1.32,-0.56,38,28); vAntenna(v,gz,-1.32,0.56,38,28);
+  vLightsAndFX(v,gz,1.54,-1.56,0.72,38,hpPct,true,true);
 }
 
+// 7. MILITARY COMMAND VEHICLE (M577 C2 Post z=8..46 + Satcom Dish)
 function drawCmdVeh(v) {
   const gz=fastZ(v.x,v.y), base=v.col||'#46563b', hpPct=v.mhp?Math.max(0,v.hp/v.mhp):1, farS=vDot(v,0,-1)<0?-1:1, o={camo:WOODLAND,rust:0.12+(1-hpPct)*0.36,grime:0.20};
-  const sh=proj3(v,gz,0,0,0); g.fillStyle='rgba(0,0,0,.55)'; g.beginPath(); g.ellipse(sh[0]+5,sh[1]+7,50,22,0,0,7); g.fill();
-  for (const ax of [-1.05,-0.28,0.96]) vWheel(v,gz,ax,farS*0.68,ax>0?(v.steer||0):0,0.28,11,shade(base,.72),true);
-  vBox(v,gz,-1.56,1.48,-0.70,0.70,6,18,base,o);
-  vSlope(v,gz,0.92,1.50,-0.66,0.66,17,27,18,base,o);
-  vBox(v,gz,-1.52,0.94,-0.70,0.70,17,36,shade(base,1.03),o);
-  vGlass(v,gz,[0.96,-0.48,19],[0.96,-0.04,19],[0.96,-0.04,25],[0.96,-0.48,25],'#4c6b75',hpPct,{wheel:true,dash:true},[1,0]);
-  vGlass(v,gz,[0.96,0.04,19],[0.96,0.48,19],[0.96,0.48,25],[0.96,0.04,25],'#4c6b75',hpPct,{dash:true},[1,0]);
-  vBox(v,gz,-1.22,-0.68,0.70,0.82,12,23,'#2b312b',{stroke:'#101210'});
-  const dp=proj3(v,gz,-0.55,0,41);
-  vBox(v,gz,-0.66,-0.44,-0.12,0.12,36,39.5,'#252b26',{noEdge:true});
+  const sh=proj3(v,gz,0,0,0); g.fillStyle='rgba(0,0,0,.55)'; g.beginPath(); g.ellipse(sh[0]+5,sh[1]+7,52,23,0,0,7); g.fill();
+  for (const ax of [-1.06,-0.28,0.98]) vWheel(v,gz,ax,farS*0.68,ax>0?(v.steer||0):0,0.29,13,shade(base,.72),true);
+  vBox(v,gz,-1.58,1.50,-0.70,0.70,8,23,base,o);
+  vSlope(v,gz,0.94,1.52,-0.66,0.66,22,35,23,base,o);
+  vBox(v,gz,-1.54,0.96,-0.70,0.70,22,45,shade(base,1.03),o);
+  vGlass(v,gz,[0.98,-0.48,25],[0.98,-0.04,25],[0.94,-0.04,33],[0.94,-0.48,33],'#4c6b75',hpPct,{wheel:true,dash:true},[1,0]);
+  vGlass(v,gz,[0.98,0.04,25],[0.98,0.48,25],[0.94,0.48,33],[0.94,0.04,33],'#4c6b75',hpPct,{dash:true},[1,0]);
+  vBox(v,gz,-1.22,-0.68,0.70,0.82,14,29,'#2b312b',{stroke:'#101210'});
+  const dp=proj3(v,gz,-0.55,0,50.5);
+  vBox(v,gz,-0.66,-0.44,-0.12,0.12,45,49,'#252b26',{noEdge:true});
   g.save(); g.translate(dp[0],dp[1]); g.rotate(Math.sin(performance.now()/800)*0.65);
-  g.fillStyle='#b6bec2'; g.strokeStyle='#1f2326'; g.lineWidth=1.1; g.beginPath(); g.ellipse(0,0,9,4.8,-0.35,0,7); g.fill(); g.stroke();
+  g.fillStyle='#b6bec2'; g.strokeStyle='#1f2326'; g.lineWidth=1.1; g.beginPath(); g.ellipse(0,0,9.5,5.0,-0.35,0,7); g.fill(); g.stroke();
   g.fillStyle='#25292d'; g.beginPath(); g.arc(2,-2,1.8,0,7); g.fill(); g.restore();
-  vAntenna(v,gz,-1.35,-0.56,36,34); vAntenna(v,gz,-1.35,0.56,36,30); vAntenna(v,gz,0.55,-0.56,36,24);
-  for (const ax of [-1.05,-0.28,0.96]) vWheel(v,gz,ax,-farS*0.68,ax>0?(v.steer||0):0,0.28,11,shade(base,.72),true);
-  vLightsAndFX(v,gz,1.52,-1.58,0.68,36,hpPct,false,false);
+  vAntenna(v,gz,-1.35,-0.56,45,34); vAntenna(v,gz,-1.35,0.56,45,30); vAntenna(v,gz,0.55,-0.56,45,24);
+  for (const ax of [-1.06,-0.28,0.98]) vWheel(v,gz,ax,-farS*0.68,ax>0?(v.steer||0):0,0.29,13,shade(base,.72),true);
+  vLightsAndFX(v,gz,1.54,-1.60,0.68,45,hpPct,false,false);
 }
 
+// 8. M939 6x6 CARGO TRANSPORT TRUCK
 function drawCargoTruck(v) {
   const gz=fastZ(v.x,v.y), base=v.col||'#4f5e42', hpPct=v.mhp?Math.max(0,v.hp/v.mhp):1, farS=vDot(v,0,-1)<0?-1:1, o={rust:0.16+(1-hpPct)*0.36,grime:0.26};
   const sh=proj3(v,gz,0,0,0); g.fillStyle='rgba(0,0,0,.52)'; g.beginPath(); g.ellipse(sh[0]+5,sh[1]+7,54,22,0,0,7); g.fill();
-  for (const ax of [-1.32,-0.68,1.08]) vWheel(v,gz,ax,farS*0.68,ax>0?(v.steer||0):0,0.28,11,shade(base,.70),true);
+  for (const ax of [-1.32,-0.68,1.10]) vWheel(v,gz,ax,farS*0.68,ax>0?(v.steer||0):0,0.29,13,shade(base,.70),true);
   _m939Cab(v,gz,base,null,hpPct,o.rust,o.grime,0.06);
-  vBox(v,gz,-1.76,0.20,-0.68,0.68,11,14,'#363d2d',{grime:0.28,rust:o.rust});
-  vBox(v,gz,-1.76,0.20,-0.70,-0.62,14,24,base,o);
-  vBox(v,gz,-1.76,0.20,0.62,0.70,14,24,base,o);
-  vBox(v,gz,-1.76,-1.68,-0.68,0.68,14,24,shade(base,.92),o);
-  vBox(v,gz,-1.55,-0.98,-0.50,-0.04,14,25,'#7a5f3b',{stroke:'#291e10'});
-  vBox(v,gz,-0.88,-0.25,0.05,0.52,14,24,'#465438',{stroke:'#1a2114'});
-  vBox(v,gz,-1.48,-0.88,0.08,0.48,14,22,'#5c6654',{stroke:'#1d2219'});
-  vBox(v,gz,-0.72,-0.12,-0.50,-0.08,14,21,'#8c2e28',{stroke:'#260b09'});
-  g.strokeStyle='#2d3328'; g.lineWidth=1.5;
-  for (const bx of [-1.52,-0.95,-0.38,0.08]) { const l1=proj3(v,gz,bx,-0.66,24), t1=proj3(v,gz,bx,0,34), r1=proj3(v,gz,bx,0.66,24); g.beginPath(); g.moveTo(l1[0],l1[1]); g.quadraticCurveTo(t1[0],t1[1],r1[0],r1[1]); g.stroke(); }
-  for (const ax of [-1.32,-0.68,1.08]) vWheel(v,gz,ax,-farS*0.68,ax>0?(v.steer||0):0,0.28,11,shade(base,.70),true);
-  vLightsAndFX(v,gz,1.58,-1.78,0.66,31,hpPct,false,false);
+  vBox(v,gz,-1.78,0.20,-0.70,0.70,13,18,'#363d2d',{grime:0.28,rust:o.rust});
+  vBox(v,gz,-1.78,0.20,-0.72,-0.64,18,32,base,o);
+  vBox(v,gz,-1.78,0.20,0.64,0.72,18,32,base,o);
+  vBox(v,gz,-1.78,-1.70,-0.70,0.70,18,32,shade(base,.92),o);
+  vBox(v,gz,-1.55,-0.98,-0.50,-0.04,18,33,'#7a5f3b',{stroke:'#291e10'});
+  vBox(v,gz,-0.88,-0.25,0.05,0.52,18,32,'#465438',{stroke:'#1a2114'});
+  vBox(v,gz,-1.48,-0.88,0.08,0.48,18,29,'#5c6654',{stroke:'#1d2219'});
+  vBox(v,gz,-0.72,-0.12,-0.50,-0.08,18,28,'#8c2e28',{stroke:'#260b09'});
+  g.strokeStyle='#2d3328'; g.lineWidth=1.6;
+  for (const bx of [-1.52,-0.95,-0.38,0.08]) { const l1=proj3(v,gz,bx,-0.68,32), t1=proj3(v,gz,bx,0,46), r1=proj3(v,gz,bx,0.68,32); g.beginPath(); g.moveTo(l1[0],l1[1]); g.quadraticCurveTo(t1[0],t1[1],r1[0],r1[1]); g.stroke(); }
+  for (const ax of [-1.32,-0.68,1.10]) vWheel(v,gz,ax,-farS*0.68,ax>0?(v.steer||0):0,0.29,13,shade(base,.70),true);
+  vLightsAndFX(v,gz,1.58,-1.80,0.68,42,hpPct,false,false);
 }
 
+// 9. 6x6 TROOP TRANSPORT TRUCK (Tall canvas canopy z=13..47)
 function drawTroopTruck(v) {
   const gz=fastZ(v.x,v.y), base=v.col||'#47573b', hpPct=v.mhp?Math.max(0,v.hp/v.mhp):1, farS=vDot(v,0,-1)<0?-1:1, o={camo:WOODLAND,rust:0.16+(1-hpPct)*0.36,grime:0.26};
   const sh=proj3(v,gz,0,0,0); g.fillStyle='rgba(0,0,0,.52)'; g.beginPath(); g.ellipse(sh[0]+5,sh[1]+7,54,22,0,0,7); g.fill();
-  for (const ax of [-1.32,-0.68,1.08]) vWheel(v,gz,ax,farS*0.68,ax>0?(v.steer||0):0,0.28,11,shade(base,.70),true);
+  for (const ax of [-1.32,-0.68,1.10]) vWheel(v,gz,ax,farS*0.68,ax>0?(v.steer||0):0,0.29,13,shade(base,.70),true);
   _m939Cab(v,gz,base,WOODLAND,hpPct,o.rust,o.grime,0.08);
-  vBox(v,gz,-1.78,0.22,-0.68,0.68,11,22,base,o);
+  vBox(v,gz,-1.80,0.22,-0.70,0.70,13,28,base,o);
   const tarp = (base.toLowerCase().includes('b4') || base.toLowerCase().includes('b0')) ? '#a8936a' : '#535e44';
-  vBox(v,gz,-1.76,0.22,-0.68,0.68,22,34,tarp,{grime:0.22,stroke:'#1f2618'});
-  vSlope(v,gz,-1.76,0.22,-0.64,0.64,34,37.5,37.5,shade(tarp,1.06),{stroke:'#1e2418'});
-  if (vVis(v,-1,0)) vBox(v,gz,-1.80,-1.74,-0.44,0.44,16,31,'#121512',{noEdge:true});
-  for (const ax of [-1.32,-0.68,1.08]) vWheel(v,gz,ax,-farS*0.68,ax>0?(v.steer||0):0,0.28,11,shade(base,.70),true);
-  vLightsAndFX(v,gz,1.60,-1.80,0.66,35,hpPct,false,false);
+  vBox(v,gz,-1.78,0.22,-0.70,0.70,28,44,tarp,{grime:0.22,stroke:'#1f2618'});
+  vSlope(v,gz,-1.78,0.22,-0.65,0.65,44,48.5,48.5,shade(tarp,1.06),{stroke:'#1e2418'});
+  if (vVis(v,-1,0)) vBox(v,gz,-1.82,-1.76,-0.44,0.44,18,40,'#121512',{noEdge:true});
+  for (const ax of [-1.32,-0.68,1.10]) vWheel(v,gz,ax,-farS*0.68,ax>0?(v.steer||0):0,0.29,13,shade(base,.70),true);
+  vLightsAndFX(v,gz,1.60,-1.82,0.68,46,hpPct,false,false);
 }
 
+// 10. MILITARY FUEL TANKER (TRUE ROUNDED 8-SIDED CYLINDER BARREL!)
 function drawTruckTanker(v) {
   const gz=fastZ(v.x,v.y), base=v.col||'#b09d78', hpPct=v.mhp?Math.max(0,v.hp/v.mhp):1, farS=vDot(v,0,-1)<0?-1:1, rust=0.16+(1-hpPct)*0.36;
   const sh=proj3(v,gz,0,0,0); g.fillStyle='rgba(0,0,0,.52)'; g.beginPath(); g.ellipse(sh[0]+5,sh[1]+7,54,22,0,0,7); g.fill();
-  for (const ax of [-1.32,-0.68,1.08]) vWheel(v,gz,ax,farS*0.68,ax>0?(v.steer||0):0,0.28,11,shade(base,.70),true);
+  for (const ax of [-1.32,-0.68,1.10]) vWheel(v,gz,ax,farS*0.68,ax>0?(v.steer||0):0,0.29,13,shade(base,.70),true);
   _m939Cab(v,gz,base,null,hpPct,rust,0.24,0.08);
-  vBox(v,gz,-1.76,0.18,-0.58,0.58,11,16,'#262926',{noEdge:true});
-  vBox(v,gz,-1.76,0.14,-0.62,0.62,15.5,29,shade(base,1.04),{rust,grime:0.22,stroke:'#191d19'});
-  vBox(v,gz,-1.68,0.08,-0.46,0.46,28.5,33,shade(base,1.10),{rust,stroke:'#191d19'});
-  for (const bx of [-1.38,-0.84,-0.32]) vBox(v,gz,bx-0.04,bx+0.04,-0.64,0.64,15.5,33.3,'#242923',{noEdge:true});
-  for (const hx of [-1.20,-0.62,-0.08]) vBox(v,gz,hx-0.10,hx+0.10,-0.12,0.12,32.8,35,'#1e2224',{noEdge:true});
-  for (const sy of [-0.65,0.65]) if (vVis(v,0,sy>0?1:-1)) {
-    const pp=proj3(v,gz,-0.78,sy,22); g.fillStyle='#c82820'; g.strokeStyle='#fff'; g.lineWidth=1;
-    g.beginPath(); g.moveTo(pp[0],pp[1]-4.5); g.lineTo(pp[0]+4.5,pp[1]); g.lineTo(pp[0],pp[1]+4.5); g.lineTo(pp[0]-4.5,pp[1]); g.closePath(); g.fill(); g.stroke();
+  // Tanker cradle frame + TRUE smooth cylindrical barrel (z = 16..42!)
+  vBox(v,gz,-1.74,0.16,-0.52,0.52,13,20,'#262926',{noEdge:true});
+  vCylinderX(v,gz,-1.78,0.14,0,29,0.66,13,shade(base,1.03),rust);
+  // Low-profile round fuel filler hatches on top of cylinder (no giant blocks!)
+  for (const hx of [-1.22,-0.68,-0.14]) {
+    const hp=proj3(v,gz,hx,0,42.5);
+    g.fillStyle='#2a2f32'; g.strokeStyle='#111'; g.lineWidth=0.9;
+    g.beginPath(); g.ellipse(hp[0],hp[1],4.2,2.4,0,0,7); g.fill(); g.stroke();
   }
-  if (vVis(v,-1,0)) vBox(v,gz,-1.82,-1.74,-0.40,0.40,14,22,'#2b3033',{stroke:'#111',noEdge:true});
-  for (const ax of [-1.32,-0.68,1.08]) vWheel(v,gz,ax,-farS*0.68,ax>0?(v.steer||0):0,0.28,11,shade(base,.70),true);
-  vLightsAndFX(v,gz,1.60,-1.82,0.66,33,hpPct,false,false);
+  // Red FLAMMABLE diamond hazard placards on sides
+  for (const sy of [-0.67,0.67]) if (vVis(v,0,sy>0?1:-1)) {
+    const pp=proj3(v,gz,-0.80,sy,29); g.fillStyle='#c82820'; g.strokeStyle='#fff'; g.lineWidth=1;
+    g.beginPath(); g.moveTo(pp[0],pp[1]-4.8); g.lineTo(pp[0]+4.8,pp[1]); g.lineTo(pp[0],pp[1]+4.8); g.lineTo(pp[0]-4.8,pp[1]); g.closePath(); g.fill(); g.stroke();
+  }
+  if (vVis(v,-1,0)) vBox(v,gz,-1.84,-1.76,-0.40,0.40,16,28,'#2b3033',{stroke:'#111',noEdge:true});
+  for (const ax of [-1.32,-0.68,1.10]) vWheel(v,gz,ax,-farS*0.68,ax>0?(v.steer||0):0,0.29,13,shade(base,.70),true);
+  vLightsAndFX(v,gz,1.60,-1.84,0.68,42,hpPct,false,false);
 }
 
+// 11. MILITARY UTILITY TRUCK
 function drawUtilTruck(v) {
   const gz=fastZ(v.x,v.y), base=v.col||'#4c5740', hpPct=v.mhp?Math.max(0,v.hp/v.mhp):1, farS=vDot(v,0,-1)<0?-1:1, rust=0.34+(1-hpPct)*0.36;
-  const sh=proj3(v,gz,0,0,0); g.fillStyle='rgba(0,0,0,.50)'; g.beginPath(); g.ellipse(sh[0]+5,sh[1]+7,50,21,0,0,7); g.fill();
-  for (const ax of [-1.02,0.92]) vWheel(v,gz,ax,farS*0.68,ax>0?(v.steer||0):0,0.28,11,shade(base,.70),true);
+  const sh=proj3(v,gz,0,0,0); g.fillStyle='rgba(0,0,0,.50)'; g.beginPath(); g.ellipse(sh[0]+5,sh[1]+7,52,22,0,0,7); g.fill();
+  for (const ax of [-1.04,0.94]) vWheel(v,gz,ax,farS*0.68,ax>0?(v.steer||0):0,0.29,13,shade(base,.70),true);
   _m939Cab(v,gz,base,null,hpPct,rust,0.28,-0.08);
-  vBox(v,gz,-1.56,0.12,-0.66,0.66,11,14.5,'#31362c',{rust,grime:0.26});
-  vBox(v,gz,-1.52,-0.22,-0.68,-0.42,14.5,22,shade(base,.90),{rust,stroke:'#141712'});
-  vBox(v,gz,-1.52,-0.22,0.42,0.68,14.5,22,shade(base,.90),{rust,stroke:'#141712'});
-  const bp=proj3(v,gz,0.44,0.34,32); g.fillStyle=Math.sin(performance.now()/140)>0?'#fb923c':'#7c2d12'; g.beginPath(); g.arc(bp[0],bp[1],2.8,0,7); g.fill();
-  const c0=proj3(v,gz,-1.35,0,15.5),c1=proj3(v,gz,-1.35,0,29),c2=proj3(v,gz,-0.55,-0.12,35);
-  g.strokeStyle='#c28b2c'; g.lineWidth=3; g.lineCap='round'; g.beginPath(); g.moveTo(c0[0],c0[1]); g.lineTo(c1[0],c1[1]); g.lineTo(c2[0],c2[1]); g.stroke();
-  g.strokeStyle='#1b1d1e'; g.lineWidth=1.2; g.beginPath(); g.moveTo(c2[0],c2[1]); g.lineTo(c2[0],c2[1]+8); g.stroke();
-  for (const ax of [-1.02,0.92]) vWheel(v,gz,ax,-farS*0.68,ax>0?(v.steer||0):0,0.28,11,shade(base,.70),true);
-  vLightsAndFX(v,gz,1.46,-1.58,0.64,31,hpPct,false,false);
+  vBox(v,gz,-1.58,0.12,-0.68,0.68,13,18,'#31362c',{rust,grime:0.26});
+  vBox(v,gz,-1.54,-0.22,-0.70,-0.42,18,29,shade(base,.90),{rust,stroke:'#141712'});
+  vBox(v,gz,-1.54,-0.22,0.42,0.70,18,29,shade(base,.90),{rust,stroke:'#141712'});
+  const bp=proj3(v,gz,0.44,0.34,43); g.fillStyle=Math.sin(performance.now()/140)>0?'#fb923c':'#7c2d12'; g.beginPath(); g.arc(bp[0],bp[1],3,0,7); g.fill();
+  const c0=proj3(v,gz,-1.35,0,19),c1=proj3(v,gz,-1.35,0,38),c2=proj3(v,gz,-0.52,-0.12,46);
+  g.strokeStyle='#c28b2c'; g.lineWidth=3.2; g.lineCap='round'; g.beginPath(); g.moveTo(c0[0],c0[1]); g.lineTo(c1[0],c1[1]); g.lineTo(c2[0],c2[1]); g.stroke();
+  g.strokeStyle='#1b1d1e'; g.lineWidth=1.3; g.beginPath(); g.moveTo(c2[0],c2[1]); g.lineTo(c2[0],c2[1]+10); g.stroke();
+  for (const ax of [-1.04,0.94]) vWheel(v,gz,ax,-farS*0.68,ax>0?(v.steer||0):0,0.29,13,shade(base,.70),true);
+  vLightsAndFX(v,gz,1.46,-1.60,0.66,42,hpPct,false,false);
 }
 
+// 12. ARMORED PERSONNEL CARRIER (8x8 Stryker / LAV-25 z=8..36)
 function drawAPC(v) {
   const gz=fastZ(v.x,v.y), base=v.col||'#46563b', hpPct=v.mhp?Math.max(0,v.hp/v.mhp):1, farS=vDot(v,0,-1)<0?-1:1, o={camo:WOODLAND,rust:0.14+(1-hpPct)*0.36,grime:0.22};
-  const sh=proj3(v,gz,0,0,0); g.fillStyle='rgba(0,0,0,.54)'; g.beginPath(); g.ellipse(sh[0]+5,sh[1]+7,52,23,0,0,7); g.fill();
-  for (const ax of [-1.18,-0.42,0.34,1.08]) vWheel(v,gz,ax,farS*0.74,ax>0.8?(v.steer||0):0,0.28,11,shade(base,.70),true);
-  vBox(v,gz,-1.62,1.52,-0.74,0.74,7.5,20,base,o);
-  vSlope(v,gz,0.95,1.72,-0.68,0.68,11,23.5,14.5,base,o);
-  vBox(v,gz,-1.60,0.98,-0.70,0.70,19.5,26,shade(base,1.04),o);
-  if (vVis(v,0,1)) vBox(v,gz,-1.44,0.78,0.76,0.80,12,22,'#2b302a',{stroke:'#10120f',noEdge:true});
-  if (vVis(v,0,-1)) vBox(v,gz,-1.44,0.78,-0.80,-0.76,12,22,'#2b302a',{stroke:'#10120f',noEdge:true});
-  if (vVis(v,-1,0)) vBox(v,gz,-1.66,-1.60,-0.46,0.46,9.5,23,shade(base,.82),{stroke:'#111412'});
-  vGlass(v,gz,[1.16,-0.40,18],[1.16,-0.12,18],[1.16,-0.12,21.5],[1.16,-0.40,21.5],'#455d66',hpPct,null,[1,0]);
+  const sh=proj3(v,gz,0,0,0); g.fillStyle='rgba(0,0,0,.54)'; g.beginPath(); g.ellipse(sh[0]+5,sh[1]+7,54,24,0,0,7); g.fill();
+  for (const ax of [-1.20,-0.42,0.34,1.10]) vWheel(v,gz,ax,farS*0.74,ax>0.8?(v.steer||0):0,0.29,13,shade(base,.70),true);
+  vBox(v,gz,-1.64,1.52,-0.76,0.76,9,26,base,o);
+  vSlope(v,gz,0.95,1.74,-0.70,0.70,13,31,18,base,o);
+  vPrism(v,gz,-1.62,0.98,-0.72,0.72,25, -1.56,0.90,-0.62,0.62, 35, shade(base,1.04),o);
+  if (vVis(v,0,1)) vBox(v,gz,-1.44,0.78,0.77,0.82,15,28,'#2b302a',{stroke:'#10120f',noEdge:true});
+  if (vVis(v,0,-1)) vBox(v,gz,-1.44,0.78,-0.82,-0.77,15,28,'#2b302a',{stroke:'#10120f',noEdge:true});
+  if (vVis(v,-1,0)) vBox(v,gz,-1.68,-1.62,-0.46,0.46,12,31,shade(base,.82),{stroke:'#111412'});
+  vGlass(v,gz,[1.16,-0.40,23],[1.16,-0.12,23],[1.12,-0.12,27.5],[1.12,-0.40,27.5],'#455d66',hpPct,null,[1,0]);
   const ta=v.turAng??v.ang;
-  vBox(v,gz,-0.38,0.38,-0.40,0.40,26,33.5,shade(base,1.08),{camo:WOODLAND,rust:o.rust});
-  const [m0x,m0y]=proj3(v,gz,0.12,0,30.5,ta), [m1x,m1y]=proj3(v,gz,1.22,0,31.2,ta);
+  vPrism(v,gz,-0.40,0.40,-0.42,0.42,35, -0.34,0.34,-0.34,0.34, 43.5, shade(base,1.08),{camo:WOODLAND,rust:o.rust});
+  const [m0x,m0y]=proj3(v,gz,0.12,0,40,ta), [m1x,m1y]=proj3(v,gz,1.25,0,40.8,ta);
   g.strokeStyle='#16191b'; g.lineWidth=4.2; g.lineCap='round'; g.beginPath(); g.moveTo(m0x,m0y); g.lineTo(m1x,m1y); g.stroke();
   if (v.flash>0) { g.fillStyle='#ffe082'; g.beginPath(); g.arc(m1x,m1y,8,0,7); g.fill(); }
-  vAntenna(v,gz,-1.42,-0.54,26,32); vAntenna(v,gz,-1.42,0.54,26,28);
-  for (const ax of [-1.18,-0.42,0.34,1.08]) vWheel(v,gz,ax,-farS*0.74,ax>0.8?(v.steer||0):0,0.28,11,shade(base,.70),true);
-  vLightsAndFX(v,gz,1.56,-1.64,0.70,26,hpPct,false,false);
+  vAntenna(v,gz,-1.42,-0.54,35,32); vAntenna(v,gz,-1.42,0.54,35,28);
+  for (const ax of [-1.20,-0.42,0.34,1.10]) vWheel(v,gz,ax,-farS*0.74,ax>0.8?(v.steer||0):0,0.29,13,shade(base,.70),true);
+  vLightsAndFX(v,gz,1.58,-1.66,0.72,35,hpPct,false,false);
 }
 
+// 13. M2 BRADLEY IFV (z=11..42)
 function drawBradley(v) {
   const gz=fastZ(v.x,v.y), base=v.col||'#b4a07a', ta=v.turAng??v.ang, hpPct=v.mhp?Math.max(0,v.hp/v.mhp):1, o={camo:DESERT,rust:0.14+(1-hpPct)*0.36,grime:0.22};
   const sh=proj3(v,gz,0,0,0); g.fillStyle='rgba(0,0,0,.56)'; g.beginPath(); g.ellipse(sh[0]+5,sh[1]+7,54,24,0,0,7); g.fill();
-  vTrackLayer(v,gz,1.56,0.92,0.34,shade(base,.92),o,'far');
-  vBox(v,gz,-1.62,1.56,-0.84,0.84,9,22,base,o);
-  vSlope(v,gz,0.85,1.72,-0.82,0.82,11,22,15,base,o);
-  vTrackLayer(v,gz,1.56,0.92,0.34,shade(base,.92),o,'near');
-  vBox(v,gz,-0.68,0.62,-0.54,0.54,22,33.5,shade(base,1.08),{camo:DESERT,rust:o.rust,ang:ta});
-  vBox(v,gz,-0.32,0.32,0.54,0.82,25,35,'#3d382d',{stroke:'#181510',ang:ta});
-  const [b0x,b0y]=proj3(v,gz,0.56,0,28,ta),[b1x,b1y]=proj3(v,gz,2.15,0,28,ta);
+  vTrackLayer(v,gz,1.58,0.92,0.34,shade(base,.92),o,'far');
+  vBox(v,gz,-1.64,1.58,-0.84,0.84,11,29,base,o);
+  vSlope(v,gz,0.85,1.74,-0.82,0.82,13,29,18,base,o);
+  vTrackLayer(v,gz,1.58,0.92,0.34,shade(base,.92),o,'near');
+  vPrism(v,gz,-0.70,0.64,-0.56,0.56,29, -0.60,0.54,-0.48,0.48, 42, shade(base,1.08),{camo:DESERT,rust:o.rust,ang:ta});
+  vBox(v,gz,-0.32,0.32,0.54,0.82,32,43,'#3d382d',{stroke:'#181510',ang:ta});
+  const [b0x,b0y]=proj3(v,gz,0.56,0,36,ta),[b1x,b1y]=proj3(v,gz,2.18,0,36,ta);
   g.strokeStyle='#151719'; g.lineWidth=5.2; g.lineCap='round'; g.beginPath(); g.moveTo(b0x,b0y); g.lineTo(b1x,b1y); g.stroke();
   g.strokeStyle='#7a8085'; g.lineWidth=2.6; g.beginPath(); g.moveTo(b0x,b0y); g.lineTo(b1x,b1y); g.stroke();
   if (v.flash>0) { g.fillStyle='#fde047'; g.beginPath(); g.arc(b1x,b1y,10,0,7); g.fill(); }
-  vAntenna(v,gz,-1.40,0.58,22,32);
-  vLightsAndFX(v,gz,1.58,-1.64,0.82,22,hpPct,false,false);
+  vAntenna(v,gz,-1.40,0.58,29,32);
+  vLightsAndFX(v,gz,1.60,-1.66,0.82,29,hpPct,false,false);
 }
 
+// 14. M1 ABRAMS TANK (z=11..42)
 function drawTank(v) {
   const gz=fastZ(v.x,v.y), base=v.col||'#b4a07a', ta=v.turAng??v.ang, hpPct=v.mhp?Math.max(0,v.hp/v.mhp):1, o={camo:DESERT,rust:0.12+(1-hpPct)*0.36,grime:0.20};
   const sh=proj3(v,gz,0,0,0); g.fillStyle='rgba(0,0,0,.58)'; g.beginPath(); g.ellipse(sh[0]+6,sh[1]+8,58,26,0,0,7); g.fill();
   vTrackLayer(v,gz,1.76,0.98,0.36,shade(base,.94),o,'far');
-  vBox(v,gz,-1.82,1.72,-0.92,0.92,9,21,base,o);
-  vSlope(v,gz,0.92,1.94,-0.88,0.88,10,21,14,base,o);
-  vBox(v,gz,-1.76,-1.22,-0.56,0.56,21,22.8,'#1c1f1e',{noEdge:true});
+  vBox(v,gz,-1.82,1.72,-0.92,0.92,11,26,base,o);
+  vSlope(v,gz,0.92,1.94,-0.88,0.88,12,26,16,base,o);
+  vBox(v,gz,-1.76,-1.22,-0.56,0.56,26,28,'#1c1f1e',{noEdge:true});
   vTrackLayer(v,gz,1.76,0.98,0.36,shade(base,.94),o,'near');
-  vBox(v,gz,-1.08,0.88,-0.68,0.68,21,34.5,shade(base,1.06),{camo:DESERT,rust:o.rust,ang:ta});
-  vBox(v,gz,-1.48,-1.08,-0.60,0.60,24,33,'#232624',{stroke:'#111',ang:ta});
-  const [b0x,b0y]=proj3(v,gz,0.84,0,28,ta),[bEx,bEy]=proj3(v,gz,1.72,0,28,ta),[b1x,b1y]=proj3(v,gz,2.78,0,28,ta);
+  vPrism(v,gz,-1.10,0.92,-0.70,0.70,26, -0.96,0.74,-0.60,0.60, 41, shade(base,1.06),{camo:DESERT,rust:o.rust,ang:ta});
+  vBox(v,gz,-1.48,-1.08,-0.60,0.60,29,39,'#232624',{stroke:'#111',ang:ta});
+  const [b0x,b0y]=proj3(v,gz,0.84,0,34,ta),[bEx,bEy]=proj3(v,gz,1.74,0,34,ta),[b1x,b1y]=proj3(v,gz,2.82,0,34,ta);
   g.strokeStyle='#151719'; g.lineWidth=7.5; g.lineCap='round'; g.beginPath(); g.moveTo(b0x,b0y); g.lineTo(b1x,b1y); g.stroke();
   g.strokeStyle=shade(base,.90); g.lineWidth=4.5; g.beginPath(); g.moveTo(b0x,b0y); g.lineTo(b1x,b1y); g.stroke();
   g.fillStyle=shade(base,1.05); g.beginPath(); g.arc(bEx,bEy,5,0,7); g.fill();
   if (v.flash>0) { g.fillStyle='#ffe082'; g.beginPath(); g.arc(b1x,b1y,15,0,7); g.fill(); g.fillStyle='#fff'; g.beginPath(); g.arc(b1x,b1y,7,0,7); g.fill(); }
-  vAntenna(v,gz,-1.35,-0.52,32,34);
-  vLightsAndFX(v,gz,1.78,-1.84,0.88,21,hpPct,false,false);
+  vAntenna(v,gz,-1.35,-0.52,38,34);
+  vLightsAndFX(v,gz,1.78,-1.84,0.88,26,hpPct,false,false);
 }
 
+// 15. M88 ARMORED RECOVERY VEHICLE (ARV z=12..40 + High A-frame crane boom)
 function drawARV(v) {
   const gz=fastZ(v.x,v.y), base=v.col||'#4c5740', hpPct=v.mhp?Math.max(0,v.hp/v.mhp):1, o={rust:0.32+(1-hpPct)*0.36,grime:0.28};
   const sh=proj3(v,gz,0,0,0); g.fillStyle='rgba(0,0,0,.56)'; g.beginPath(); g.ellipse(sh[0]+5,sh[1]+7,56,25,0,0,7); g.fill();
   vTrackLayer(v,gz,1.66,0.92,0.34,shade(base,.90),o,'far');
-  vBox(v,gz,1.68,1.90,-0.88,0.88,3,16,'#363b36',{rust:o.rust,stroke:'#101210'});
-  vBox(v,gz,-1.72,1.58,-0.80,0.80,10,29,base,o);
-  vSlope(v,gz,0.92,1.70,-0.78,0.78,12,28,16.5,base,o);
+  vBox(v,gz,1.68,1.92,-0.88,0.88,4,21,'#363b36',{rust:o.rust,stroke:'#101210'});
+  vBox(v,gz,-1.72,1.58,-0.80,0.80,12,38,base,o);
+  vSlope(v,gz,0.92,1.70,-0.78,0.78,15,36,21,base,o);
   vTrackLayer(v,gz,1.66,0.92,0.34,shade(base,.90),o,'near');
-  const bL=proj3(v,gz,-0.62,-0.70,27),bR=proj3(v,gz,-0.62,0.70,27),bTip=proj3(v,gz,1.55,0,46);
+  const bL=proj3(v,gz,-0.62,-0.70,35),bR=proj3(v,gz,-0.62,0.70,35),bTip=proj3(v,gz,1.58,0,58);
   g.strokeStyle='#181a18'; g.lineWidth=6.2; g.lineCap='round'; g.beginPath(); g.moveTo(bL[0],bL[1]); g.lineTo(bTip[0],bTip[1]); g.lineTo(bR[0],bR[1]); g.stroke();
   g.strokeStyle='#b58d35'; g.lineWidth=3.2; g.beginPath(); g.moveTo(bL[0],bL[1]); g.lineTo(bTip[0],bTip[1]); g.lineTo(bR[0],bR[1]); g.stroke();
-  g.strokeStyle='#1c1e20'; g.lineWidth=1.4; g.beginPath(); g.moveTo(bTip[0],bTip[1]); g.lineTo(bTip[0],bTip[1]+14); g.stroke();
-  const bp=proj3(v,gz,0.35,0.48,30.5); g.fillStyle=Math.sin(performance.now()/150)>0?'#fbbf24':'#78350f'; g.beginPath(); g.arc(bp[0],bp[1],3,0,7); g.fill();
-  vLightsAndFX(v,gz,1.62,-1.74,0.80,29,hpPct,false,false);
+  g.strokeStyle='#1c1e20'; g.lineWidth=1.4; g.beginPath(); g.moveTo(bTip[0],bTip[1]); g.lineTo(bTip[0],bTip[1]+16); g.stroke();
+  const bp=proj3(v,gz,0.35,0.48,39.5); g.fillStyle=Math.sin(performance.now()/150)>0?'#fbbf24':'#78350f'; g.beginPath(); g.arc(bp[0],bp[1],3.2,0,7); g.fill();
+  vLightsAndFX(v,gz,1.62,-1.74,0.80,38,hpPct,false,false);
 }
 
+// 16. M270 MLRS ROCKET SYSTEM (z=11..48)
 function drawMLRS(v) {
   const gz=fastZ(v.x,v.y), base=v.col||'#46563b', hpPct=v.mhp?Math.max(0,v.hp/v.mhp):1, o={camo:WOODLAND,rust:0.14+(1-hpPct)*0.36,grime:0.22};
   const sh=proj3(v,gz,0,0,0); g.fillStyle='rgba(0,0,0,.52)'; g.beginPath(); g.ellipse(sh[0]+5,sh[1]+7,52,22,0,0,7); g.fill();
   vTrackLayer(v,gz,1.56,0.86,0.32,shade(base,.90),o,'far');
-  vBox(v,gz,-1.68,1.55,-0.74,0.74,9,18,base,o);
-  vBox(v,gz,0.32,1.55,-0.72,0.72,18,31,base,o);
-  vGlass(v,gz,[1.56,-0.52,21],[1.56,0.52,21],[1.56,0.52,28],[1.56,-0.52,28],'#445a63',hpPct,{wheel:true,dash:true},[1,0]);
+  vBox(v,gz,-1.68,1.55,-0.74,0.74,11,23,base,o);
+  vBox(v,gz,0.32,1.55,-0.72,0.72,23,40,base,o);
+  vGlass(v,gz,[1.56,-0.52,26],[1.56,0.52,26],[1.56,0.52,36],[1.56,-0.52,36],'#445a63',hpPct,{wheel:true,dash:true},[1,0]);
   vTrackLayer(v,gz,1.56,0.86,0.32,shade(base,.90),o,'near');
-  vBox(v,gz,-1.62,0.16,-0.64,0.64,18.5,38,shade(base,1.08),{camo:WOODLAND,rust:o.rust,stroke:'#141714'});
-  if (vVis(v,1,0)) for (const ly of [-0.36,-0.12,0.12,0.36]) for (const lz of [25,32]) { const rx=proj3(v,gz,0.18,ly,lz); g.fillStyle='#191c1b'; g.beginPath(); g.arc(rx[0],rx[1],2.2,0,7); g.fill(); }
-  if (v.flash>0) { const fp=proj3(v,gz,0.35,0,34); g.fillStyle='#fb923c'; g.beginPath(); g.arc(fp[0],fp[1],15,0,7); g.fill(); }
-  vLightsAndFX(v,gz,1.56,-1.70,0.72,31,hpPct,false,false);
+  vBox(v,gz,-1.62,0.16,-0.64,0.64,23.5,48,shade(base,1.08),{camo:WOODLAND,rust:o.rust,stroke:'#141714'});
+  if (vVis(v,1,0)) for (const ly of [-0.36,-0.12,0.12,0.36]) for (const lz of [31,40]) { const rx=proj3(v,gz,0.18,ly,lz); g.fillStyle='#191c1b'; g.beginPath(); g.arc(rx[0],rx[1],2.4,0,7); g.fill(); }
+  if (v.flash>0) { const fp=proj3(v,gz,0.35,0,42); g.fillStyle='#fb923c'; g.beginPath(); g.arc(fp[0],fp[1],15,0,7); g.fill(); }
+  vLightsAndFX(v,gz,1.56,-1.70,0.72,40,hpPct,false,false);
 }
 
+// 17. GUNSHIP HELICOPTER (unchanged crisp original)
 function drawChopper(v){
   const gz=fastZ(v.x,v.y),now=performance.now(),flying=(P.veh===v||(v.state&&v.state!='garrison')),phase=(typeof v.id==='number'?v.id:(v.x+v.y));
   const alt=flying?(64+Math.sin(now/260+phase)*4):12,X=sx(v.x,v.y),Y=sy_(v.x,v.y)-gz,ca=Math.cos(v.ang),sa=Math.sin(v.ang),p=(lx,ly,lz)=>proj3(v,gz,lx,ly,lz),depth=(lx,ly)=>lx*(ca+sa)+ly*(ca-sa),rot=now/(flying?36:240);
@@ -2826,28 +2945,34 @@ function drawChopper(v){
   g.fillStyle='#2a3036';g.beginPath();g.arc(rx,ry,4.8,0,7);g.fill();
 }
 
+// Upgraded 4 distinct civilian wrecked cars with real proportions, tapered roofs & 3D tires
 function drawWreckCar(c){
   const carCols=['#6b7075','#424a52','#693529','#324739','#73664b','#5a4e5e','#a0998d'];
   const col=carCols[Math.floor(hash(c.x*7,c.y*13)*carCols.length)], kind=Math.floor(hash(c.x*3,c.y*11)*4);
   const v={x:c.x+.5,y:c.y+.5,ang:(c.x%2?0:1.57)+(hash(c.x,c.y)-.5)*.22,steer:.14,wheelSpin:0,_seed:c.x*31+c.y*17};
   const gz=0,farS=vDot(v,0,-1)<0?-1:1,hpFake=hash(c.x*11,c.y*5)<.55?0.25:0.58,o={rust:0.35+hash(c.x,c.y)*0.45,grime:0.28};
-  g.save();g.fillStyle='rgba(0,0,0,.48)';g.beginPath();g.ellipse(sx(v.x,v.y)+5,sy_(v.x,v.y)+7,40,18,0,0,7);g.fill();
-  for(const ax of[-0.84,0.84])vWheel(v,gz,ax,farS*0.62,ax>0?0.14:0,0.24,9.5,'#42474c',false);
+  g.save();g.fillStyle='rgba(0,0,0,.48)';g.beginPath();g.ellipse(sx(v.x,v.y)+5,sy_(v.x,v.y)+7,42,19,0,0,7);g.fill();
+  for(const ax of[-0.86,0.86])vWheel(v,gz,ax,farS*0.62,ax>0?0.14:0,0.25,11,'#42474c',false);
   if(kind==1){
-    vBox(v,gz,-1.38,1.38,-0.63,0.63,4,15,col,o);vBox(v,gz,-0.15,0.62,-0.58,0.58,15,26,col,o);
-    vBox(v,gz,-1.30,-0.20,-0.54,0.54,14,15.3,'#23201c',{noEdge:true});
-    vGlass(v,gz,[0.64,-0.50,16.5],[0.64,0.50,16.5],[0.64,0.50,24.5],[0.64,-0.50,24.5],'#566f7d',hpFake,{wheel:true,dash:true},[1,0]);
+    vBox(v,gz,-1.40,1.40,-0.64,0.64,6,19,col,o);
+    vPrism(v,gz,-0.15,0.66,-0.60,0.60,19, -0.15,0.48,-0.52,0.52, 33, col,o);
+    vBox(v,gz,-1.32,-0.22,-0.55,0.55,18,19.5,'#23201c',{noEdge:true});
+    vGlass(v,gz,[0.66,-0.50,21],[0.66,0.50,21],[0.50,0.48,31],[0.50,-0.48,31],'#566f7d',hpFake,{wheel:true,dash:true},[1,0]);
   }else if(kind==2){
-    vBox(v,gz,-1.40,1.36,-0.64,0.64,4,27,col,o);vSlope(v,gz,0.75,1.40,-0.62,0.62,14,26.5,16,col,o);
-    vGlass(v,gz,[0.92,-0.50,17.5],[0.92,0.50,17.5],[0.92,0.50,24.5],[0.92,-0.50,24.5],'#566f7d',hpFake,{wheel:true,dash:true},[1,0]);
+    vBox(v,gz,-1.42,1.38,-0.65,0.65,6,21,col,o);
+    vPrism(v,gz,-1.40,0.90,-0.63,0.63,21, -1.34,0.78,-0.55,0.55, 36, col,o);
+    vSlope(v,gz,0.88,1.40,-0.62,0.62,21,35,22,col,o);
+    vGlass(v,gz,[0.92,-0.50,23],[0.92,0.50,23],[0.80,0.48,33],[0.80,-0.48,33],'#566f7d',hpFake,{wheel:true,dash:true},[1,0]);
   }else if(kind==3){
-    vBox(v,gz,-1.36,1.36,-0.65,0.65,4.5,16,col,o);vBox(v,gz,-1.24,0.58,-0.58,0.58,16,26.5,col,o);
-    vGlass(v,gz,[0.60,-0.50,17.5],[0.60,0.50,17.5],[0.60,0.50,25],[0.60,-0.50,25],'#587180',hpFake,{wheel:true,dash:true},[1,0]);
+    vBox(v,gz,-1.38,1.38,-0.66,0.66,6.5,20,col,o);
+    vPrism(v,gz,-1.26,0.62,-0.60,0.60,20, -1.16,0.46,-0.52,0.52, 34, col,o);
+    vGlass(v,gz,[0.62,-0.50,21.5],[0.62,0.50,21.5],[0.48,0.48,32],[0.48,-0.48,32],'#587180',hpFake,{wheel:true,dash:true},[1,0]);
   }else{
-    vBox(v,gz,-1.32,1.32,-0.63,0.63,4,14.5,col,o);vBox(v,gz,-0.78,0.54,-0.57,0.57,14.5,24.5,col,o);
-    vGlass(v,gz,[0.56,-0.49,15.5],[0.56,0.49,15.5],[0.56,0.49,23],[0.56,-0.49,23],'#587180',hpFake,{wheel:true,dash:true},[1,0]);
+    vBox(v,gz,-1.34,1.34,-0.64,0.64,6,18,col,o);
+    vPrism(v,gz,-0.80,0.58,-0.58,0.58,18, -0.62,0.42,-0.50,0.50, 31, col,o);
+    vGlass(v,gz,[0.58,-0.49,19.5],[0.58,0.49,19.5],[0.44,0.47,29],[0.44,-0.47,29],'#587180',hpFake,{wheel:true,dash:true},[1,0]);
   }
-  for(const ax of[-0.84,0.84])vWheel(v,gz,ax,-farS*0.62,ax>0?0.14:0,0.24,9.5,'#42474c',false);
+  for(const ax of[-0.86,0.86])vWheel(v,gz,ax,-farS*0.62,ax>0?0.14:0,0.25,11,'#42474c',false);
   g.restore();
 }
 
@@ -2873,7 +2998,7 @@ function drawArmyVehicle(v,tint){
     default:               drawHumvee(v,tint);
   }
   if(v.mhp&&v.hp<v.mhp){
-    const X=sx(v.x,v.y),Y=sy_(v.x,v.y)-fastZ(v.x,v.y)-(v.type=='chopper'?104:46);
+    const X=sx(v.x,v.y),Y=sy_(v.x,v.y)-fastZ(v.x,v.y)-(v.type=='chopper'?104:56);
     g.fillStyle='#000b';g.fillRect(X-18,Y,36,4);
     g.fillStyle=v.hp/v.mhp>.45?'#4ade80':v.hp/v.mhp>.25?'#fbbf24':'#ef4444';
     g.fillRect(X-17,Y+1,34*Math.max(0,v.hp/v.mhp),2);
