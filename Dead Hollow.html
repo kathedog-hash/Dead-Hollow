@@ -2927,7 +2927,7 @@ function update(dt){
       if((v.fuel??100)>0){
         if(acc>0)v.spd+=acc*13.5*dt;else if(acc<0)v.spd+=acc*10.0*dt;else v.spd*=Math.pow(.18,dt);
         v.spd=Math.max(-4.5,Math.min(topSpd,v.spd));
-        if(stInput&&Math.abs(v.spd)>.04)v.ang+=stInput*3.15*Math.min(1,Math.max(.55,Math.abs(v.spd)/.9))*dt*(v.spd>=0?1:-1);
+        if(stInput&&Math.abs(v.spd)>.04)v.ang+=stInput*1.45*Math.min(1,Math.max(.35,Math.abs(v.spd)/2.2))*dt*(v.spd>=0?1:-1);
         v.fuel=Math.max(0,(v.fuel??100)-Math.abs(v.spd)*dt*.085);
       }else v.spd*=Math.pow(.15,dt);
       const mvx=Math.cos(v.ang)*v.spd*dt,mvy=Math.sin(v.ang)*v.spd*dt;
@@ -4352,18 +4352,10 @@ document.getElementById('mzo').addEventListener('pointerdown',e=>{e.stopPropagat
 document.getElementById('hl').addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();useHeal()});
 addEventListener('wheel',e=>zoom(e.deltaY<0?1.1:.9),{passive:true});
 
-const steerPads=document.getElementById('steerPads');
-let steerPtr=null;
-function setSteerFromPt(cx){
-  const rL=stLeftBtn.getBoundingClientRect(),rR=stRightBtn.getBoundingClientRect(),mid=(rL.right+rR.left)/2;
-  const hitL=cx<=mid,hitR=cx>mid;
-  stLeftHeld=hitL;stRightHeld=hitR;
-  stLeftBtn.classList.toggle('on',hitL);stRightBtn.classList.toggle('on',hitR);
-}
-function clearSteer(){steerPtr=null;stLeftHeld=false;stRightHeld=false;stLeftBtn.classList.remove('on');stRightBtn.classList.remove('on')}
-steerPads.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audioInit();steerPtr=e.pointerId;try{steerPads.setPointerCapture(e.pointerId)}catch(err){}setSteerFromPt(e.clientX)});
-steerPads.addEventListener('pointermove',e=>{if(steerPtr===e.pointerId){e.preventDefault();e.stopPropagation();setSteerFromPt(e.clientX)}});
-['pointerup','pointercancel'].forEach(n=>steerPads.addEventListener(n,e=>{if(steerPtr===e.pointerId)clearSteer()}));
+stLeftBtn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audioInit();stLeftHeld=true;stLeftBtn.classList.add('on');try{stLeftBtn.setPointerCapture(e.pointerId)}catch(err){}});
+['pointerup','pointercancel','pointerleave'].forEach(n=>stLeftBtn.addEventListener(n,e=>{e.stopPropagation();stLeftHeld=false;stLeftBtn.classList.remove('on')}));
+stRightBtn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audioInit();stRightHeld=true;stRightBtn.classList.add('on');try{stRightBtn.setPointerCapture(e.pointerId)}catch(err){}});
+['pointerup','pointercancel','pointerleave'].forEach(n=>stRightBtn.addEventListener(n,e=>{e.stopPropagation();stRightHeld=false;stRightBtn.classList.remove('on')}));
 gasBtn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audioInit();gasHeld=true;try{gasBtn.setPointerCapture(e.pointerId)}catch(err){}});
 ['pointerup','pointercancel'].forEach(n=>gasBtn.addEventListener(n,e=>{e.stopPropagation();gasHeld=false}));
 revBtn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audioInit();revHeld=true;try{revBtn.setPointerCapture(e.pointerId)}catch(err){}});
