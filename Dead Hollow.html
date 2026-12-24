@@ -114,23 +114,26 @@ button{font-family:inherit;cursor:pointer;color:#fff}
 .fltRow{display:flex;gap:4px;flex-wrap:wrap;margin:2px 0 4px}
 .fltRow button{padding:4px 7px;border-radius:6px;border:1px solid #fff3;background:#1a221d;font-size:9.5px;font-weight:700;opacity:.6}
 .fltRow button.on{opacity:1;border-color:#89e0a6;background:#244530}
-#wmapPanel{max-width:95vw;width:760px;display:flex;flex-direction:column;gap:6px;overflow:hidden}
-#wmap{width:100%;height:60vh;border-radius:10px;border:1px solid #fff4;background:#091c2c;display:block;touch-action:none}
-#cmdPanel{max-width:98vw;width:1040px;background:#101513;border-color:#ffd27a66;display:flex;flex-direction:column;gap:6px;height:94vh;max-height:94vh;overflow:hidden}
+#wmapPanel{max-width:98vw;width:98vw;height:96vh;max-height:96vh;display:flex;flex-direction:column;gap:6px;overflow:hidden}
+#wmap{width:100%;flex:1;min-height:0;height:auto;border-radius:10px;border:1px solid #fff4;background:#091c2c;display:block;touch-action:none}
+#cmdPanel{max-width:99vw;width:99vw;background:#101513;border-color:#ffd27a66;display:flex;flex-direction:column;gap:6px;height:97vh;max-height:97vh;overflow:hidden}
 .cmdstats{display:flex;gap:8px;flex-wrap:wrap;font-size:11px;background:#0a0f0d;border:1px solid #fff2;border-radius:10px;padding:6px 10px;align-items:center;flex-shrink:0}
 .cmdstats b{color:#ffd27a}
 .cmdstats .cash{color:#4ade80;font-weight:800;font-size:13px}
 .cmdstats button.mini{padding:2px 6px;font-size:9.5px;border-radius:5px;border:1px solid #fff3;background:#222c26}
 .cmdGrid{display:flex;gap:9px;flex:1;min-height:0;overflow:hidden}
-.cmdLeft{flex:1.35;min-width:290px;display:flex;flex-direction:column;gap:5px;min-height:0;overflow:auto}
-.cmdRight{flex:1.1;min-width:270px;display:flex;flex-direction:column;gap:7px;min-height:0;overflow:auto;padding-right:2px}
-#cmdMap{width:100%;height:38vh;min-height:190px;border-radius:10px;border:1.5px solid #ffd27a55;background:#081a28;display:block;touch-action:none;cursor:crosshair;flex-shrink:0}
-#cmdMap.big{height:56vh}
+.cmdLeft{flex:2.2;min-width:290px;display:flex;flex-direction:column;gap:5px;min-height:0;overflow:auto}
+.cmdRight{flex:1;min-width:260px;display:flex;flex-direction:column;gap:7px;min-height:0;overflow:auto;padding-right:2px}
+#cmdMap{width:100%;height:56vh;min-height:220px;border-radius:10px;border:1.5px solid #ffd27a55;background:#081a28;display:block;touch-action:none;cursor:crosshair;flex-shrink:0}
+#cmdMap.big{height:70vh}
+#cmdTabMap.fullmap .cmdRight{display:none}
+#cmdTabMap.fullmap .cmdLeft{flex:1;max-height:none;border-bottom:none;overflow:hidden}
+#cmdTabMap.fullmap #cmdMap{flex:1;height:auto;min-height:0}
 @media (max-width:760px){
   .cmdGrid{flex-direction:column}
-  .cmdLeft{flex:0 0 auto;max-height:48vh;overflow:hidden;border-bottom:1px solid #fff2;padding-bottom:5px}
-  #cmdMap{height:26vh;min-height:145px}
-  #cmdMap.big{height:40vh}
+  .cmdLeft{flex:0 0 auto;max-height:56vh;overflow:hidden;border-bottom:1px solid #fff2;padding-bottom:5px}
+  #cmdMap{height:38vh;min-height:180px}
+  #cmdMap.big{height:52vh}
   .cmdRight{flex:1;min-height:0;overflow:auto}
 }
 #cmdUnitSelBar{display:none;background:#13211a;border:1px solid #4ade8088;border-radius:8px;padding:5px 8px;font-size:10.5px;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;flex-shrink:0}
@@ -3069,16 +3072,34 @@ function drawFactionLabels(ctx,W0,H0,cx0,cy0,sc){
     ctx.fillStyle=n.col;ctx.fillText(n.name.toUpperCase(),sx0,sy0+18.5);
   }
   if(FACTION.cities.length>0){
-    let sxSum=0,sySum=0,cnt=0;
-    for(const cid of FACTION.cities){const c=CITIES.find(x=>x.id==cid);if(c){sxSum+=c.cx;sySum+=c.cy;cnt++}}
-    if(cnt>0){
-      const fx=(sxSum/cnt-cx0)*sc+W0/2,fy=(sySum/cnt-cy0)*sc+H0/2;
+    const owned=FACTION.cities.map(cid=>CITIES.find(x=>x.id==cid)).filter(Boolean);
+    const seen=new Set();
+    const lbl='★ '+FACTION.name.toUpperCase()+' ★';
+    ctx.font='900 13px system-ui';
+    const tw=ctx.measureText(lbl).width+14;
+    for(const c of owned){
+      if(seen.has(c.id))continue;
+      const grp=[c];seen.add(c.id);
+      for(let i=0;i<grp.length;i++){
+        for(const o of owned){
+          if(!seen.has(o.id)&&Math.hypot(o.cx-grp[i].cx,o.cy-grp[i].cy)<420){
+            seen.add(o.id);grp.push(o);
+          }
+        }
+      }
+      let ax=0,ay=0;
+      for(const g0 of grp){ax+=g0.cx;ay+=g0.cy}
+      ax/=grp.length;ay/=grp.length;
+      let anchor=grp[0],bd=1e12;
+      for(const g0 of grp){
+        const d=(g0.cx-ax)**2+(g0.cy-ay)**2;
+        if(d<bd){bd=d;anchor=g0}
+      }
+      const fx=(anchor.cx-cx0)*sc+W0/2,fy=(anchor.cy-cy0)*sc+H0/2;
       if(fx>-120&&fx<W0+120&&fy>-40&&fy<H0+40){
-        const lbl='★ '+FACTION.name.toUpperCase()+' ★';
-        ctx.font='900 13px system-ui';const tw=ctx.measureText(lbl).width+14;
-        ctx.fillStyle='rgba(0,0,0,.78)';ctx.fillRect(fx-tw/2,fy-34,tw,18);
-        ctx.strokeStyle=FACTION.col;ctx.lineWidth=1.5;ctx.strokeRect(fx-tw/2,fy-34,tw,18);
-        ctx.fillStyle=FACTION.col;ctx.fillText(lbl,fx,fy-21);
+        ctx.fillStyle='rgba(0,0,0,.78)';ctx.fillRect(fx-tw/2,fy-38,tw,18);
+        ctx.strokeStyle=FACTION.col;ctx.lineWidth=1.5;ctx.strokeRect(fx-tw/2,fy-38,tw,18);
+        ctx.fillStyle=FACTION.col;ctx.fillText(lbl,fx,fy-25);
       }
     }
   }
@@ -4112,7 +4133,7 @@ document.getElementById('clsCmd').onclick=()=>{cmdModal.style.display='none';pau
 document.getElementById('renameFacBtn').onclick=()=>openFactionModal(null,true);
 document.getElementById('repairAllBtn').onclick=repairAllUnits;
 document.getElementById('collectAllArmyBtn').onclick=collectAllArmyLoot;
-document.getElementById('cmExpandBtn').onclick=()=>{cm.classList.toggle('big');sizeCmdMap()};
+document.getElementById('cmExpandBtn').onclick=()=>{const tm=document.getElementById('cmdTabMap');const on=tm.classList.toggle('fullmap');cm.classList.toggle('big',on);requestAnimationFrame(()=>sizeCmdMap())};
 document.getElementById('liveWarBtn').onclick=()=>{liveWarView=!liveWarView;const b=document.getElementById('liveWarBtn');b.textContent=liveWarView?'▶️ LIVE: ON':'⏸ LIVE: OFF';b.style.background=liveWarView?'#1e4d2d':'#1c3024'};
 document.getElementById('stopPeekBtn').onclick=()=>{peekUnitId=null;peekBanner.style.display='none'};
 document.querySelectorAll('#cmdTabs button').forEach(b=>b.onclick=()=>{
