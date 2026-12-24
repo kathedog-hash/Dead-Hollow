@@ -930,7 +930,7 @@ const PROV_BUILDINGS=[
 
 const MONTHS=[['Jan',31],['Feb',28],['Mar',31],['Apr',30],['May',31],['Jun',30],['Jul',31],['Aug',31],['Sep',30],['Oct',31],['Nov',30],['Dec',31]];
 const DAY=160;
-function getDateInfo(){let d=Math.floor((181+t/5)%365),m=0;while(m<11&&d>=MONTHS[m][1]){d-=MONTHS[m][1];m++}return{m,mName:MONTHS[m][0],day:d+1,cold:(m>=10||m<=2)}}
+function getDateInfo(){let d=Math.floor((181+t/12)%365),m=0;while(m<11&&d>=MONTHS[m][1]){d-=MONTHS[m][1];m++}return{m,mName:MONTHS[m][0],day:d+1,cold:(m>=10||m<=2)}}
 let LAST_COLD=false;const isColdNow=()=>getDateInfo().cold;
 
 let FACTION={name:'Survivor Republic',col:'#22c55e',cities:[],named:false};
