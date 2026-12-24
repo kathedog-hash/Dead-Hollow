@@ -550,7 +550,7 @@ button{font-family:inherit;cursor:pointer;color:#fff}
 
 <div id="mapModal" class="modal">
   <div class="panel" id="wmapPanel">
-    <h2>World Map · Mega World (8192×8192) · 24 Nations <button class="cls" id="clsMap">Close</button></h2>
+    <h2>World Map · Mega World (4096×4096) · 24 Nations <button class="cls" id="clsMap">Close</button></h2>
     <div class="fltRow" id="wmFilters">
       <button data-f="names" class="on">Factions</button>
       <button data-f="owned" class="on">Owned</button>
@@ -790,7 +790,7 @@ let peekUnitId=null,fireHeld=false,cmdCX=4096,cmdCY=4096,cmdZoom=.30,cmdDown=nul
 let mapFilters={names:true,owned:true,wild:true,bases:true,units:true};
 let dipTick=10,sirenTimer=0,roadSpawnT=14,siegeTick=0;
 let SEED=+(new URLSearchParams(location.search).get('seed'))||Math.floor(Math.random()*1e6);
-const REG=128,GRID=64,WORLD=REG*GRID; // 8192 x 8192 Mega World!
+const REG=128,GRID=32,WORLD=REG*GRID; // 4096 x 4096 World!
 let TC=new Map(),NBC={},RDC={},MOD={},APTS={},BBOX={},TL=[],EXPLORED={},CITIES=[],NATIONS=[],CHESTS={};
 const CITY_GRID_128=new Int16Array(128*128);
 let worldCacheCold=null,worldTerrainCacheCold=null,worldOwnerDirty=true;
@@ -834,14 +834,12 @@ function buildWorldCities(){
   const cells=[];
   for(let ry=1;ry<GRID-1;ry++)for(let rx=1;rx<GRID-1;rx++)cells.push([rx,ry]);
   for(let i=cells.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[cells[i],cells[j]]=[cells[j],cells[i]]}
-  const occ=new Uint8Array(GRID*GRID),picked=[];
+ const occ=new Uint8Array(GRID*GRID),picked=[];
   for(const[rx,ry]of cells){
     if(occ[ry*GRID+rx])continue;
     picked.push([rx,ry]);
-    for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
-      if(dx*dx+dy*dy<5){const nx=rx+dx,ny=ry+dy;if(nx>=0&&nx<GRID&&ny>=0&&ny<GRID)occ[ny*GRID+nx]=1}
-    }
-    if(picked.length>=600)break;
+    occ[ry*GRID+rx]=1;
+    if(picked.length>=450)break;
   }
 
   const usedNames=new Set();
