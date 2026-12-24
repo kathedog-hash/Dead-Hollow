@@ -134,18 +134,18 @@ button{font-family:inherit;cursor:pointer;color:#fff}
 .cmdstats .lost{color:#fca5a5}
 .cmdstats button.mini{padding:2px 6px;font-size:9.5px;border-radius:5px;border:1px solid #fff3;background:#222c26}
 .cmdGrid{display:flex;gap:9px;flex:1;min-height:0;overflow:hidden}
-.cmdLeft{flex:2.2;min-width:290px;display:flex;flex-direction:column;gap:5px;min-height:0;overflow:auto}
-.cmdRight{flex:1.05;min-width:265px;display:flex;flex-direction:column;gap:7px;min-height:0;overflow:auto;padding-right:2px}
-#cmdMap{width:100%;height:56vh;min-height:220px;border-radius:10px;border:1.5px solid #ffd27a55;background:#081a28;display:block;touch-action:none;cursor:crosshair;flex-shrink:0}
-#cmdMap.big{height:70vh}
+.cmdLeft{flex:3.1;min-width:290px;display:flex;flex-direction:column;gap:5px;min-height:0;overflow:auto}
+.cmdRight{flex:0.95;min-width:240px;display:flex;flex-direction:column;gap:7px;min-height:0;overflow:auto;padding-right:2px}
+#cmdMap{width:100%;height:68vh;min-height:260px;border-radius:10px;border:1.5px solid #ffd27a55;background:#081a28;display:block;touch-action:none;cursor:crosshair;flex-shrink:0}
+#cmdMap.big{height:76vh}
 #cmdTabMap.fullmap .cmdRight{display:none}
 #cmdTabMap.fullmap .cmdLeft{flex:1;max-height:none;border-bottom:none;overflow:hidden}
 #cmdTabMap.fullmap #cmdMap{flex:1;height:auto;min-height:0}
 @media (max-width:760px){
   .cmdGrid{flex-direction:column}
-  .cmdLeft{flex:0 0 auto;max-height:56vh;overflow:hidden;border-bottom:1px solid #fff2;padding-bottom:5px}
-  #cmdMap{height:38vh;min-height:180px}
-  #cmdMap.big{height:52vh}
+  .cmdLeft{flex:0 0 auto;max-height:66vh;overflow:hidden;border-bottom:1px solid #fff2;padding-bottom:5px}
+  #cmdMap{height:52vh;min-height:240px}
+  #cmdMap.big{height:64vh}
   .cmdRight{flex:1;min-height:0;overflow:auto}
 }
 #cmdUnitSelBar{display:none;background:#13211a;border:1px solid #4ade8088;border-radius:8px;padding:5px 8px;font-size:10.5px;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;flex-shrink:0}
@@ -219,7 +219,7 @@ button{font-family:inherit;cursor:pointer;color:#fff}
 <canvas id="c"></canvas>
 
 <div id="siegeBar">
-  <div class="stitle" id="siegeTitle">CITY SIEGE · 0 / 150</div>
+  <div class="stitle" id="siegeTitle">CITY SIEGE · 0 / 300</div>
   <div class="sprog"><div class="sfill" id="siegeFill"></div></div>
   <div class="smeta" id="siegeMeta">Horde Active</div>
 </div>
@@ -610,7 +610,7 @@ button{font-family:inherit;cursor:pointer;color:#fff}
 <div id="end"><button id="rt">RESPAWN AT BASE</button><button id="nw">NEW WORLD</button></div>
 <div id="help"><span class="kb-tip">WASD move/drive · E interact/enter/search · Space fire · C dash · R reload · G bomb · V drive · Q siren · B build · M/O map · I bag · U squad · H heal · F light</span><span class="touch-tip">Drag joy to move · Tap INTERACT at doors/loot · Hold FIRE · DASH · Slide steering pad in car · Tap minimap for Map &amp; War</span></div>
 <script>
-const CITY_ZOMBIE_GOAL=150;
+const CITY_ZOMBIE_GOAL=300;
 const cv=document.getElementById('c'),g=cv.getContext('2d'),endBox=document.getElementById('end'),hcEl=document.getElementById('hc'),tcCountEl=document.getElementById('tcCount');
 const mm=document.getElementById('mm'),mg=mm.getContext('2d'),mzl=document.getElementById('mzl');
 const cm=document.getElementById('cmdMap'),cmg=cm.getContext('2d');
@@ -2711,7 +2711,7 @@ function drawCmdMap(rebake=false){
     cmg.lineWidth=isTgt||isHq||isRal?2.6:(!c.cleared&&nat.dip!='neutral')?2:1;cmg.stroke();
     if(isTgt){cmg.strokeStyle='#ff4757';cmg.lineWidth=1.5;cmg.beginPath();cmg.arc(sx0,sy0,9,0,7);cmg.stroke()}
     if(assaultSet.has(c.id)&&blink){cmg.font='12px system-ui';cmg.fillText('⚔️',sx0+10,sy0-6)}
-    if(sc>=0.38||c.cleared||isTgt||isHq||isRal){cmg.font='bold 9.5px system-ui';cmg.fillStyle='#000c';cmg.fillRect(sx0-44,sy0-17,88,11);cmg.fillStyle=c.cleared?'#4ade80':isTgt?'#ff8a80':'#eef3ee';const icon=c.cleared?'★ ':isRal?'🚩 ':c.isCap?(nat.abandoned?'☣ ':'👑 '):'';cmg.fillText(icon+(c.customName||c.name)+(c.cleared?'':' '+c.kills+'/'+CITY_ZOMBIE_GOAL),sx0,sy0-8.5);drawCityBldBadges(cmg,c,sx0,sy0,sc)}
+    if(sc>=0.20||c.cleared||isTgt||isHq||isRal){cmg.font='bold 9.5px system-ui';cmg.fillStyle='#000c';cmg.fillRect(sx0-44,sy0-17,88,11);cmg.fillStyle=c.cleared?'#4ade80':isTgt?'#ff8a80':'#eef3ee';const icon=c.cleared?'★ ':isRal?'🚩 ':c.isCap?(nat.abandoned?'☣ ':'👑 '):'';cmg.fillText(icon+(c.customName||c.name)+(c.cleared?'':' '+c.kills+'/'+CITY_ZOMBIE_GOAL),sx0,sy0-8.5);drawCityBldBadges(cmg,c,sx0,sy0,sc)}
   }
   drawFactionLabels(cmg,W0,H0,cmdCX,cmdCY,sc);
   if(mapFilters.bases)for(const mb of MIL_BASES){const bx=(mb.x-cmdCX)*sc+W0/2,by=(mb.y-cmdCY)*sc+H0/2;if(bx<-15||bx>W0+15||by<-15||by>H0+15)continue;cmg.fillStyle='#f59e0b';cmg.fillRect(bx-3,by-3,6,6)}
@@ -2747,7 +2747,8 @@ function wheelBox3(v,gz,cx,cy,steerAng,rad=.28,wh=11){const ang=v.ang+(steerAng|
 // ---------- Detailed 3D Isometric Attack Gunship Helicopter Art ----------
 function drawChopper(v){
   const gz=fastZ(v.x,v.y),now=performance.now(),flying=(P.veh===v||(v.state&&v.state!='garrison'));
-  const alt=flying?(64+Math.sin(now/260+(v.id||0))*4):12;
+  const phase=(typeof v.id==='number'?v.id:(v.x+v.y));
+  const alt=flying?(64+Math.sin(now/260+phase)*4):12;
   const X=sx(v.x,v.y),Y=sy_(v.x,v.y)-gz,p=(lx,ly,lz)=>proj3(v,gz,lx,ly,lz);
 
   // Dynamic ground shadow + rotor downwash ring
