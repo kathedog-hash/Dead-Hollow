@@ -1228,7 +1228,7 @@ for(let k=0;k<TREE_SPECS.length;k++){
   TS.push(s);
 }
 const SHADE_CACHE=new Map();
-function shade(c,k){const key=c+'_'+k;let v=SHADE_CACHE.get(key);if(v)return v;const n=parseInt(c.slice(1),16);v=`rgb(${Math.min(255,(n>>16)*k)|0},${Math.min(255,((n>>8)&255)*k)|0},${Math.min(255,(n&255)*k)|0})`;if(SHADE_CACHE.size>600)SHADE_CACHE.clear();SHADE_CACHE.set(key,v);return v}
+function shade(c,k){if(!c||typeof c!=='string'||c[0]!=='#')return c||'#555';const key=c+'_'+k;let v=SHADE_CACHE.get(key);if(v)return v;const hex=c.length===4?('#'+c[1]+c[1]+c[2]+c[2]+c[3]+c[3]):c;const n=parseInt(hex.slice(1,7),16);if(Number.isNaN(n))return c;v=`rgb(${Math.min(255,(n>>16)*k)|0},${Math.min(255,((n>>8)&255)*k)|0},${Math.min(255,(n&255)*k)|0})`;if(SHADE_CACHE.size>600)SHADE_CACHE.clear();SHADE_CACHE.set(key,v);return v}
   let P,Z=[],VEH=[],DROPS=[],PARTS=[],FLOATS=[],BULS=[],CASINGS=[],WEATHER=[],RECRUITS=[],FIRES=[],TRACKS=[],THROWS=[],TRACERS=[],ROCKETS=[],DECALS=[],FOG=[];
 let kills=0,t=0,spawnT=2.5,over=false,FL=true,HR=12,shake=0,lastDay=1,activeChest=null,libCityTarget=null,renameOnlyMode=false;
 let bMat='w',bPiece='house',bldOn=false,paused=false,WP=null,lastStep=0,zGroanT=2;
@@ -1904,7 +1904,7 @@ function updateArmyUnits(dt){
           if(u.type=='tank'){u.cd=1.25;u.flash=.24;sfx.cannon();shake=Math.max(shake,distToCam<18?5.5:2.2);const mx=u.x+Math.cos(aim)*2.1,my=u.y+Math.sin(aim)*2.1;TRACERS.push({x1:mx,y1:my,x2:liveTarget.x,y2:liveTarget.y,col:'#ffb347',w:4.2,t:.22});TRACERS.push({ring:true,x1:liveTarget.x,y1:liveTarget.y,r:4,maxR:78,col:'#fb923c',w:3.5,t:.38});addDecal(liveTarget.x,liveTarget.y,'scorch',20);burst(liveTarget.x,liveTarget.y,fastZ(liveTarget.x,liveTarget.y),'#ff7700',18,5.0);if(isEnemyAI){liveTarget.hp-=42*rk.m*techDps;liveTarget.flash=.15;if(liveTarget.hp<=0){u.kills+=3;MONEY+=80}}else for(const z of Z)if(!z._dead&&!z.inBuilding&&Math.hypot(z.x-liveTarget.x,z.y-liveTarget.y)<3.8){z.hp-=16*rk.m*techDps;z.fl=.2;if(z.hp<=0){killZombie(z,'army');u.kills++}}}
           else if(u.type=='mlrs'){u.cd=2.4;u.flash=.28;sfx.cannon();for(let s0=0;s0<3;s0++){const tx=liveTarget.x+(Math.random()-.5)*4.2,ty=liveTarget.y+(Math.random()-.5)*4.2;TRACERS.push({x1:u.x,y1:u.y,x2:tx,y2:ty,col:'#f87171',w:3.2,t:.26});TRACERS.push({ring:true,x1:tx,y1:ty,r:4,maxR:72,col:'#f97316',w:3.0,t:.38});addDecal(tx,ty,'scorch',18);if(isEnemyAI){for(const a of AI_ARMIES)if(NATIONS[a.nat].dip=='war'&&Math.hypot(a.x-tx,a.y-ty)<4.0)a.hp-=28*rk.m*techDps}else for(const z of Z)if(!z._dead&&!z.inBuilding&&Math.hypot(z.x-tx,z.y-ty)<4.0){z.hp-=14*rk.m*techDps;z.fl=.2;if(z.hp<=0){killZombie(z,'army');u.kills++}}}}
           else if(u.type=='mortar'){u.cd=1.9;u.flash=.22;sfx.boom();const tx=liveTarget.x+(Math.random()-.5)*1.6,ty=liveTarget.y+(Math.random()-.5)*1.6;TRACERS.push({ring:true,x1:tx,y1:ty,r:3,maxR:64,col:'#fde047',w:2.8,t:.38});addDecal(tx,ty,'scorch',16);if(isEnemyAI){for(const a of AI_ARMIES)if(NATIONS[a.nat].dip=='war'&&Math.hypot(a.x-tx,a.y-ty)<3.6)a.hp-=26*rk.m*techDps}else for(const z of Z)if(!z._dead&&!z.inBuilding&&Math.hypot(z.x-tx,z.y-ty)<3.6){z.hp-=11*rk.m*techDps;z.fl=.18;if(z.hp<=0){killZombie(z,'army');u.kills++}}}
-          else if(u.type=='sniper'){u.cd=1.15;u.flash=.16;sfx.rifle(false);TRACERS.push({x1:u.x+Math.cos(aim)*.7,y1:u.y+Math.sin(aim)*.7,x2:liveTarget.x+(miss?.5:0),y2:liveTarget.y,col:'#60a5fa',w:2.4,t:.19});spawnShellCasing(u.x,u.y,aim);if(!miss){if(isEnemyAI){liveTarget.hp-=38*rk.m*techDps;liveTarget.flash=.14;if(liveTarget.hp<=0){u.kills+=2;MONEY+=75}}else{liveTarget.hp-=16*rk.m*techDps;liveTarget.fl=.16;if(liveTarget.hp<=0){killZombie(liveTarget,'army');u.kills++}}}}
+          else if(u.type=='sniper'){u.cd=1.15;u.flash=.16;sfx.rifle(false);TRACERS.push({x1:u.x+Math.cos(aim)*.7,y1:u.y+Math.sin(aim)*.7,x2:liveTarget.x+(miss?.5:0),y2:liveTarget.y,col:'#60a5fa',w:2.4,t:.19});spawnShellCasing(u.x,u.y,aim);if(!miss){if(isEnemyAI){liveTarget.hp-=38*rk.m*techDps;liveTarget.flash=.14;if(liveTarget.hp<=0){u.kills+=2;MONEY+=75}}else{liveTarget.hp-=16*rk.m*techDps;liveTarget.fl=.16;if(liveTarget.hp<=0){killZombie(liveTarget,'army');u.kills++}
           else if(isInf){u.cd=u.type=='medic'?.55:.32;u.flash=.14;sfx.rifle(true);u.fireIdx=((u.fireIdx||0)+1)%3;TRACERS.push({x1:u.x+Math.cos(aim)*.6,y1:u.y+Math.sin(aim)*.6,x2:liveTarget.x+(Math.random()-.5)*(miss?1.2:.25),y2:liveTarget.y+(Math.random()-.5)*(miss?1.2:.25),col:u.type=='medic'?'#86efac':'#ffe082',w:1.8,t:.13});spawnShellCasing(u.x,u.y,aim);if(!miss){if(isEnemyAI){liveTarget.hp-=(u.type=='medic'?7:12)*rk.m*techDps;liveTarget.flash=.1;if(!liveTarget.isCmd&&liveTarget.type=='infantry'&&liveTarget.hp>0&&liveTarget.hp<liveTarget.mhp*.32&&Math.random()<.45){liveTarget.surrendered=true;pushToast('🏳️ Enemy soldier surrendered! Walk up to Recruit','#ffd27a')}else if(liveTarget.hp<=0){u.kills+=2;MONEY+=55}}else{liveTarget.hp-=(u.type=='medic'?1.3:2.2)*rk.m*techDps;liveTarget.fl=.12;if(liveTarget.hp<=0){killZombie(liveTarget,'army');u.kills++}}}}
           else{u.cd=(u.type=='bradley'||u.type=='chopper'||u.type=='humvee_armored')?.20:.28;u.flash=.12;sfx.rifle(true);TRACERS.push({x1:u.x+Math.cos(aim)*.9,y1:u.y+Math.sin(aim)*.9,x2:liveTarget.x+(miss?.6:0),y2:liveTarget.y,col:u.type=='chopper'?'#38bdf8':'#fde047',w:2.2,t:.13});spawnShellCasing(u.x,u.y,aim);if(!miss){if(isEnemyAI){liveTarget.hp-=(u.type=='bradley'?18:u.type=='chopper'?20:14)*rk.m*techDps;liveTarget.flash=.1;if(liveTarget.hp<=0){u.kills+=2;MONEY+=60}}else{liveTarget.hp-=(u.type=='bradley'?5.5:u.type=='chopper'?6.2:u.type=='humvee_armored'?4.2:3.2)*rk.m*techDps;liveTarget.fl=.14;if(liveTarget.hp<=0){killZombie(liveTarget,'army');u.kills++}}}}
           if(TRACERS.length>48)TRACERS.splice(0,TRACERS.length-48);compactZombies();
@@ -2563,7 +2563,7 @@ function draw(){
     }
     else if(it.t=='p')person(P,'#243827','#b89270',P.z,'p');
     else if(it.t=='rc')person(it.v,it.v.col,'#b89270',fastZ(it.v.x,it.v.y),'r');
-    else if(it.t=='v')drawArmyVehicle(it.v);
+    else if(it.t=='v'){try{drawArmyVehicle(it.v)}catch(e){console.error('veh err',it.v?.type,e)}}
     else if(it.t=='ru'){const ru=it.v,rz=fastZ(ru.x,ru.y);if(ru.type=='infantry')drawTacticalSoldier({x:ru.x,y:ru.y,ang:ru.ang,walk:0,flash:ru.flash,fl:0},ru.camo,rz,'[RECRUIT ARMY]',false);else{drawArmyVehicle(ru);drawUnitBadge(ru.x,ru.y,rz,'[RECRUIT ARMY]','rgba(0,0,0,.78)','#ffd27a')}}
     else if(it.t=='au'){const u=it.v,uz=fastZ(u.x,u.y),rk=getRank(u),isInf=isInfantryType(u.type),sq=u.squadId?sqMap.get(u.squadId):null,isLdr=!!(sq&&sq.leaderId===u.id);if(isInf){const tag=u.retreating?'↩ RETREAT':isLdr?('★ '+sq.name):u.type=='medic'?'🩺 MEDIC':u.type=='sniper'?'🎯 SNIPER':u.type=='mortar'?'💥 MORTAR':u.workMode?'🪓 GATHER':u.escortMe?'ESCORT':(sq?sq.name:(rk.lv?rk.lbl:'#'+u.id));drawTacticalSoldier(u,u.camo,uz,tag,false);if(u.hp<u.mhp){const X=sx(u.x,u.y),Y=sy_(u.x,u.y)-uz-56;g.fillStyle='#000b';g.fillRect(X-14,Y,28,3.5);g.fillStyle=u.hp/u.mhp>.4?'#22c55e':'#ef4444';g.fillRect(X-13,Y+.8,26*Math.max(0,u.hp/u.mhp),1.8)}}else{drawArmyVehicle(u);if(isLdr)drawUnitBadge(u.x,u.y,uz,'★ '+sq.name,'rgba(10,24,18,.92)','#ffd27a');else if(u.retreating)drawUnitBadge(u.x,u.y,uz,'↩ RETREAT','rgba(12,74,110,.9)','#7dd3fc');else if(u.escortMe)drawUnitBadge(u.x,u.y,uz,'★ ESCORT','rgba(20,83,45,.88)','#86efac')}}
     else if(it.t=='ai'){const a=it.v,az=fastZ(a.x,a.y),n=NATIONS[a.nat];if(a.type=='humvee')drawArmyVehicle(a,a.col);else drawTacticalSoldier({x:a.x,y:a.y,ang:a.ang,walk:a.surrendered?0:tm*2,flash:a.flash,fl:a.flash>0},'black',az,'',false,a.col);if(a.surrendered)drawUnitBadge(a.x,a.y,az,'🏳️ SURRENDER','rgba(120,82,20,.92)','#fde68a');else if(n){const tag=n.dip=='war'?(a.isCmd?'👑 HOSTILE CMD':'HOSTILE'):n.dip=='ally'?'ALLY':a.isCmd?'👑 COMMANDER':a.isConvoy?'CONVOY':n.name.split(' ')[0];drawUnitBadge(a.x,a.y,az,tag,n.dip=='war'?'rgba(127,29,29,.88)':n.dip=='ally'?'rgba(30,58,138,.88)':'rgba(0,0,0,.72)',n.dip=='war'?'#fca5a5':n.dip=='ally'?'#93c5fd':n.col)}}
@@ -2781,11 +2781,23 @@ let last=performance.now(),lastErr='';
 function loop(n){
   requestAnimationFrame(loop);
   const dt=Math.min(.05,(n-last)/1000);last=n;
+  const dpr=Math.min(devicePixelRatio||1,2);
+  g.setTransform(dpr,0,0,dpr,0,0);
+  g.globalAlpha=1;
+  g.globalCompositeOperation='source-over';
   try{
     if(!paused){update(dt);draw()}
     else if(cmdModal.style.display=='flex'&&liveWarView)update(dt);
   }catch(err){
-    const m=String(err&&err.message||err);if(m!==lastErr){lastErr=m;console.error(err);pushToast('⚠️ '+m,'#ef4444','err_loop')}
+    const m=String(err&&err.message||err);
+    const st=String(err&&err.stack||'').split('\n').slice(0,3).join(' | ');
+    if(m!==lastErr){lastErr=m;console.error(err);pushToast('⚠️ '+m,'#ef4444','err_loop')}
+    g.setTransform(dpr,0,0,dpr,0,0);
+    g.fillStyle='#1f1010';g.fillRect(16,130,Math.min(W-32,640),64);
+    g.fillStyle='#fca5a5';g.font='bold 12px monospace';
+    g.fillText('ERROR: '+m,24,154);
+    g.fillStyle='#fef08a';g.font='10px monospace';
+    g.fillText(st.slice(0,110),24,176);
   }
 }
 requestAnimationFrame(loop);
